@@ -1,0 +1,4 @@
+{
+  "subject": "Task Rejected - {{task_title}}",
+  "body": "Dear {{advertiser_name}},<br><br>We regret to inform you that your task has been rejected by our admin team.<br><br><strong>Task Details:</strong><br>• <strong>Title:</strong> {{task_title}}<br>• <strong>Category:</strong> {{category}}<br><br><strong>Rejection Reason:</strong><br>{{rejection_reason}}<br><br>Please review the feedback and feel free to create a new task that addresses the concerns mentioned above.<br><br>If you have any questions, please contact our support team.<br><br>With regards,<br>The {{project_title}} Team"
+}

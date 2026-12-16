@@ -1,0 +1,96 @@
+const authService = require("../../services/auths");
+const { sendResponse } = require("../../utils/helpers");
+const { asyncControllerWrapper } = require("../../utils/wrappers");
+
+/**
+ * Authentication Controller
+ *
+ * Handles user authentication processes including:
+ * - Registration and verification
+ * - Login
+ * - Password reset and change operations
+ */
+const authController = {
+  /**
+   * Register a new user
+   * @param {Object} req - Express request object
+   * @param {Object} req.body - User registration data
+   */
+  register: asyncControllerWrapper(async (req, res) => {
+    req.body.app = "advertiser";
+    await authService.register(req.body);
+    sendResponse(201, "Successful.")(req, res);
+  }),
+
+  validateRegistrationToken: asyncControllerWrapper(async (req, res) => {
+    req.body.app = "advertiser";
+    const data = await authService.validateRegistrationToken(req.body);
+    sendResponse(200, "Successful.", data)(req, res);
+  }),
+
+  sendOTP: asyncControllerWrapper(async (req, res) => {
+    req.body.app = "advertiser";
+    await authService.sendOTP(req.body);
+    sendResponse(200, "Successful.")(req, res);
+  }),
+
+  verifyOTP: asyncControllerWrapper(async (req, res) => {
+    req.body.app = "advertiser";
+    await authService.verifyOTP(req.body);
+    sendResponse(200, "Successful.")(req, res);
+  }),
+
+  verifyUsername: asyncControllerWrapper(async (req, res) => {
+    req.body.app = "advertiser";
+    const data = await authService.verifyUsername(req.body);
+    sendResponse(200, "Successful.", data)(req, res);
+  }),
+
+  /**
+   * Authenticate user and return auth tokens
+   * @param {Object} req - Express request object
+   * @param {Object} req.body - Should contain email and password
+   */
+  login: asyncControllerWrapper(async (req, res) => {
+    req.body.app = "advertiser";
+    const data = await authService.login(req.body);
+    sendResponse(200, "Login successful", data)(req, res);
+  }),
+
+  /**
+   * Reset user password
+   * @param {Object} req - Express request object
+   * @param {Object} req.body - Should contain new password and token
+   */
+  resetPassword: asyncControllerWrapper(async (req, res) => {
+    req.body.app = "advertiser";
+    await authService.resetPassword(req.body);
+    sendResponse(200, "Password reset successfully")(req, res);
+  }),
+
+  /**
+   * OAuth login with Google or Facebook
+   * @param {Object} req - Express request object
+   * @param {Object} req.body - Should contain firebase_token
+   */
+  oauthLogin: asyncControllerWrapper(async (req, res) => {
+    req.body.app = "advertiser";
+    const authData = await authService.oauthLogin(req.body);
+    const message = authData.isNewUser
+      ? "Account created and login successful"
+      : "Login successful";
+    sendResponse(200, message, { token: authData.token })(req, res);
+  }),
+
+  /**
+   * Complete advertiser onboarding
+   * @param {Object} req - Express request object
+   * @param {Object} req.body - Should contain onboarding data
+   */
+  onboarding: asyncControllerWrapper(async (req, res) => {
+    const data = await authService.onboarding(req.body, req.user.currentUser);
+    sendResponse(200, "Onboarding completed successfully", data)(req, res);
+  }),
+};
+
+module.exports = authController;

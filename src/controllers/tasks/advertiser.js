@@ -1,0 +1,213 @@
+const TaskService = require("../../services/tasks");
+const TaskProofService = require("../../services/taskProof");
+const AnalyticsService = require("../../services/analytics");
+const { sendResponse } = require("../../utils/helpers");
+const { asyncControllerWrapper } = require("../../utils/wrappers");
+const mongoose = require("mongoose");
+const { taskModel: TaskModel } = require("../../models");
+
+/**
+ * task CRUD Controller
+ *
+ * Handles basic CRUD operations with:
+ * - Create, Read, Update, Delete functionality
+ * - CSV download capability for read operations
+ * - Authentication and authorization checks
+ */
+const taskController = {
+  /**
+   * Retrieve task records with optional CSV download
+   * @param {Object} req - Express request object
+   * @param {Object} req.query - Filter parameters
+   * @param {boolean} [req.query.download] - Flag to trigger CSV download
+   */
+  read: asyncControllerWrapper(async (req, res) => {
+    const params = req.query;
+    params["advertiser_id"] = new mongoose.Types.ObjectId(
+      req.user.currentUser._id,
+    );
+
+    const data = await TaskService.read(params);
+
+    if (req.query.download) {
+      return res
+        .status(200)
+        .attachment("tasks.csv")
+        .type("text/csv")
+        .send(data);
+    }
+
+    sendResponse(200, "Successfully.", data[0])(req, res);
+  }),
+
+  /**
+   * Get a single task record by ID
+   * @param {Object} req - Express request object
+   * @param {Object} req.params - Contains record ID
+   * @param {Object} req.user.currentUser - Authenticated user
+   */
+  readSingle: asyncControllerWrapper(async (req, res) => {
+    const data = await TaskService.readSingle(req.params);
+    // Employers can only open their own campaigns.
+    if (String(data.advertiser_id) !== String(req.user.currentUser._id)) {
+      return sendResponse(404, "Record not found.")(req, res);
+    }
+    sendResponse(200, "Successfully.", data)(req, res);
+  }),
+
+  /** Approvals inbox: campaigns with work waiting, clean and flagged counts. */
+  pending: asyncControllerWrapper(async (req, res) => {
+    const data = await TaskService.pendingSummary({
+      advertiser_id: req.user.currentUser._id,
+      task_id: req.query.task_id && mongoose.isValidObjectId(req.query.task_id) ? req.query.task_id : null,
+      include_items: req.query.items === "true",
+    });
+    sendResponse(200, "Successfully.", data)(req, res);
+  }),
+
+  /** Approve all clean work on one campaign. */
+  approveClean: asyncControllerWrapper(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) return sendResponse(404, "Record not found.")(req, res);
+    const data = await TaskService.approveClean({ advertiser_id: req.user.currentUser._id, task_id: req.params.id }, req);
+    sendResponse(200, `Approved ${data.approved} submissions.`, data)(req, res);
+  }),
+
+  /** Results for this workspace: spend, funnel, cost per approved action, per campaign. */
+  analytics: asyncControllerWrapper(async (req, res) => {
+    const data = await AnalyticsService.employerOverview({ advertiser_id: req.user.currentUser._id, days: req.query.days });
+    sendResponse(200, "Successfully.", data)(req, res);
+  }),
+
+  /** Close a campaign and refund the money for slots that will never be paid. */
+  close: asyncControllerWrapper(async (req, res) => {
+    const data = await TaskService.closeCampaign({
+      id: req.params.id,
+      advertiser_id: req.user.currentUser._id,
+    });
+    sendResponse(200, "Campaign closed.", data)(req, res);
+  }),
+
+  /**
+   * Update an existing task record
+   * @param {Object} req - Express request object
+   * @param {Object} req.params - Contains record ID
+   * @param {Object} req.body - Updated data
+   * @param {Object} req.user.currentUser - Authenticated user
+   */
+  update: asyncControllerWrapper(async (req, res) => {
+    await TaskService.update(
+      {
+        ...req.body,
+        id: req.params.id,
+        user: req.user.currentUser,
+      },
+      null,
+      req,
+    );
+    sendResponse(200, "Successfully.")(req, res);
+  }),
+
+  /**
+   * Delete an task record
+   * @param {Object} req - Express request object
+   * @param {Object} req.params - Contains record ID
+   * @param {Object} req.user.currentUser - Authenticated user
+   */
+  delete: asyncControllerWrapper(async (req, res) => {
+    await TaskService.delete(req.params, req.user.currentUser);
+    sendResponse(200, "Successfully.")(req, res);
+  }),
+
+  stats: asyncControllerWrapper(async (req, res) => {
+    const params = req.query;
+    params["advertiser_id"] = new mongoose.Types.ObjectId(
+      req.user.currentUser._id,
+    );
+    const data = await TaskService.stats(params);
+    sendResponse(200, "Successfully.", data)(req, res);
+  }),
+
+  /**
+   * Retrieve taskProof records with optional CSV download
+   * @param {Object} req - Express request object
+   * @param {Object} req.query - Filter parameters
+   * @param {boolean} [req.query.download] - Flag to trigger CSV download
+   */
+  submissions: asyncControllerWrapper(async (req, res) => {
+    const params = req.query;
+
+    // Submissions hold workers' personal data: only for the employer's own campaign.
+    if (!params.task_id || !mongoose.Types.ObjectId.isValid(`${params.task_id}`)) {
+      return sendResponse(400, "Choose a campaign.")(req, res);
+    }
+    const owned = await TaskModel.exists({
+      _id: params.task_id,
+      advertiser_id: req.user.currentUser._id,
+    });
+    if (!owned) return sendResponse(404, "Record not found.")(req, res);
+    params["task_id"] = new mongoose.Types.ObjectId(`${params.task_id}`);
+
+    const data = await TaskProofService.read(params);
+
+    if (req.query.download) {
+      return res
+        .status(200)
+        .attachment("taskProofs.csv")
+        .type("text/csv")
+        .send(data);
+    }
+
+    sendResponse(200, "Successful.", data[0])(req, res);
+  }),
+
+  advertiserApproval: asyncControllerWrapper(async (req, res) => {
+    const { approval_status, task_proof_id, rejection_reason } = req.body;
+    // The real signed-in employer, so the service can check the campaign is theirs.
+    const user = req.user.currentUser;
+
+    const data = await TaskProofService.update({
+      id: task_proof_id,
+      approval_status,
+      rejection_reason,
+      user,
+    }, null, req);
+    sendResponse(200, "Successfully.", data)(req, res);
+  }),
+
+  /**
+   * Approve every submission in `task_proof_ids` (all pending, all from the
+   * same campaign) as a single all-or-nothing payout.
+   */
+  bulkApproval: asyncControllerWrapper(async (req, res) => {
+    const { task_proof_ids } = req.body;
+
+    const data = await TaskProofService.bulkAdvertiserApprove(
+      {
+        task_proof_ids,
+        advertiser_id: req.user.currentUser._id,
+      },
+      req,
+    );
+
+    sendResponse(200, "Successfully approved submissions.", data)(req, res);
+  }),
+
+  getAdvertiserSubmissions: asyncControllerWrapper(async (req, res) => {
+    const params = req.query;
+    params["advertiser_id"] = req.user.currentUser._id;
+
+    const data = await TaskService.getAdvertiserSubmissions(params);
+
+    if (req.query.download) {
+      return res
+        .status(200)
+        .attachment("submissions.csv")
+        .type("text/csv")
+        .send(data);
+    }
+
+    sendResponse(200, "Successfully.", data[0])(req, res);
+  }),
+};
+
+module.exports = taskController;

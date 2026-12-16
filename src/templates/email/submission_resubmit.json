@@ -1,0 +1,4 @@
+{
+  "subject": "Action Required: Resubmit Your Task Proof - {{task_title}}",
+  "body": "Dear {{user_name}},<br><br>The employer has reviewed your task submission and is requesting that you resubmit your proof.<br><br><strong>Task Details:</strong><br>• <strong>Title:</strong> {{task_title}}<br>• <strong>Reward:</strong> ₦{{reward_amount}}<br><br><strong>Reason for Resubmission:</strong><br>{{rejection_reason}}<br><br>Please review the feedback above and resubmit your proof with the necessary corrections. Once you resubmit, the employer will review it again.<br><br><strong>What to do next:</strong><br>1. Review the feedback carefully<br>2. Make the necessary corrections<br>3. Resubmit your proof through the platform<br><br>This is your opportunity to correct the submission and still earn your reward!<br><br>If you need assistance, please contact our support team at {{support_email}}.<br><br>Best regards,<br>The {{project_title}} Team"
+}

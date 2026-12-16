@@ -1,0 +1,4 @@
+{
+  "subject": "New Task Requires Approval - {{task_title}}",
+  "body": "Dear Admin,<br><br>A new task has been created and requires your swift approval so workers can engage.<br><br><strong>Task Details:</strong><br>• <strong>Title:</strong> {{task_title}}<br>• <strong>Category:</strong> {{category}}<br>• <strong>Description:</strong> {{task_description}}<br>• <strong>Reward:</strong> ₦{{reward_amount}}<br>• <strong>Created by:</strong> {{advertiser_name}}<br><br>Please review and approve this task as soon as possible to allow workers to start engaging.<br><br>With regards,<br>The {{project_title}} Team"
+}

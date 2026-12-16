@@ -1,0 +1,4 @@
+{
+    "subject": "{{title}}",
+    "body": "Dear {{first_name}} {{last_name}},<br><br>{{message}}<br><br>With regards,<br>The {{project_title}} Team"
+}

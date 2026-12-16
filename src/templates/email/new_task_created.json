@@ -1,0 +1,4 @@
+{
+    "subject": "New Task Available on {{project_title}}!",
+    "body": "Dear {{first_name}} {{last_name}},<br><br> A new task is now available on {{project_title}}! <br><br> <strong>Task:</strong> {{task_title}}<br> <strong>Category:</strong> {{category}}<br> <strong>Reward:</strong> ₦{{reward_amount}}<br> <strong>Description:</strong> {{task_description}}<br><br> Login to your account to view and complete this task.<br><br> With regards,<br> The {{project_title}} Team"
+}

@@ -1,0 +1,4 @@
+{
+  "subject": "Task Submission Rejected - {{task_title}}",
+  "body": "Dear {{user_name}},<br><br>We regret to inform you that your task submission has been rejected by the employer.<br><br><strong>Task Details:</strong><br>• <strong>Title:</strong> {{task_title}}<br>• <strong>Reward:</strong> ₦{{reward_amount}}<br><br><strong>Rejection Reason:</strong><br>{{rejection_reason}}<br><br>Unfortunately, you will not receive payment for this submission. Please review the feedback carefully to understand what went wrong.<br><br>We encourage you to continue exploring other available tasks on {{project_title}}.<br><br>If you have any questions, please contact our support team at {{support_email}}.<br><br>Best regards,<br>The {{project_title}} Team"
+}

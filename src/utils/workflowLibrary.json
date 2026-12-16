@@ -1,0 +1,1168 @@
+{
+  "Affiliate Rewards": {
+    "steps": [
+      "Start",
+      "Share your link",
+      "Friend signs up or buys",
+      "Advertiser confirms conversion",
+      "Hold for refunds",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "conversion_or_order_reference",
+        "label": "Conversion or order reference",
+        "type": "order",
+        "required": true
+      },
+      {
+        "key": "screenshot_of_the_confirmation",
+        "label": "Screenshot of the confirmation",
+        "type": "shot",
+        "required": false
+      }
+    ],
+    "review": "Platform",
+    "spot_pct": 0,
+    "hold_days": 14,
+    "time_limit_minutes": 10080,
+    "repeat": "multi",
+    "requirements": {
+      "kyc": true,
+      "qualification": false,
+      "min_approval_rate": 70
+    }
+  },
+  "App Download": {
+    "steps": [
+      "Start",
+      "Install the app",
+      "Sign up",
+      "Upload proof",
+      "Employer reviews",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "email_or_phone_used_to_sign_up",
+        "label": "Email or phone used to sign up",
+        "type": "email",
+        "required": true
+      },
+      {
+        "key": "screenshot_of_the_app_home_scr",
+        "label": "Screenshot of the app home screen",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 60,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Bank Account Opening & App Download (Special)": {
+    "steps": [
+      "Start",
+      "Open the account",
+      "Deposit",
+      "Enter account details",
+      "Bank confirms",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "account_name_number_and_amount",
+        "label": "Account name, number and amount deposited",
+        "type": "account",
+        "required": true
+      },
+      {
+        "key": "screenshot_of_the_funded_accou",
+        "label": "Screenshot of the funded account",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Platform",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 120,
+    "repeat": "multi",
+    "requirements": {
+      "kyc": true,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Artist Engagement": {
+    "steps": [
+      "Start",
+      "Do it on Spotify, Boomplay or Audiomack",
+      "Upload screenshot",
+      "Employer reviews",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "your_spotify_boomplay_or_audio",
+        "label": "Your Spotify, Boomplay or Audiomack username",
+        "type": "handle",
+        "required": true
+      },
+      {
+        "key": "screenshot_showing_it_done",
+        "label": "Screenshot showing it done",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 30,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Content Rewards": {
+    "steps": [
+      "Start",
+      "Read the brief",
+      "Post your content",
+      "Submit link and views",
+      "Views settle",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "link_to_your_post",
+        "label": "Link to your post",
+        "type": "link",
+        "required": true
+      },
+      {
+        "key": "screenshot_of_views_or_insight",
+        "label": "Screenshot of views or insights",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 3,
+    "time_limit_minutes": 10080,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 80
+    }
+  },
+  "Discord": {
+    "steps": [
+      "Start",
+      "Do it on Discord",
+      "Upload screenshot",
+      "Employer reviews",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "your_discord_username",
+        "label": "Your Discord username",
+        "type": "handle",
+        "required": true
+      },
+      {
+        "key": "screenshot_showing_it_done",
+        "label": "Screenshot showing it done",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 30,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Facebook": {
+    "steps": [
+      "Start",
+      "Do it on Facebook",
+      "Upload screenshot",
+      "Employer reviews",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "your_facebook_username",
+        "label": "Your Facebook username",
+        "type": "handle",
+        "required": true
+      },
+      {
+        "key": "screenshot_showing_it_done",
+        "label": "Screenshot showing it done",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 30,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Instagram": {
+    "steps": [
+      "Start",
+      "Do it on Instagram",
+      "Upload screenshot",
+      "Employer reviews",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "your_instagram_username",
+        "label": "Your Instagram username",
+        "type": "handle",
+        "required": true
+      },
+      {
+        "key": "screenshot_showing_it_done",
+        "label": "Screenshot showing it done",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 30,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "LinkedIn": {
+    "steps": [
+      "Start",
+      "Do it on LinkedIn",
+      "Upload screenshot",
+      "Employer reviews",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "your_linkedin_username",
+        "label": "Your LinkedIn username",
+        "type": "handle",
+        "required": true
+      },
+      {
+        "key": "screenshot_showing_it_done",
+        "label": "Screenshot showing it done",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 30,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Snapchat": {
+    "steps": [
+      "Start",
+      "Do it on Snapchat",
+      "Upload screenshot",
+      "Employer reviews",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "your_snapchat_username",
+        "label": "Your Snapchat username",
+        "type": "handle",
+        "required": true
+      },
+      {
+        "key": "screenshot_showing_it_done",
+        "label": "Screenshot showing it done",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 30,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Threads": {
+    "steps": [
+      "Start",
+      "Do it on Threads",
+      "Upload screenshot",
+      "Employer reviews",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "your_threads_username",
+        "label": "Your Threads username",
+        "type": "handle",
+        "required": true
+      },
+      {
+        "key": "screenshot_showing_it_done",
+        "label": "Screenshot showing it done",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 30,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Tiktok": {
+    "steps": [
+      "Start",
+      "Do it on TikTok",
+      "Upload screenshot",
+      "Employer reviews",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "your_tiktok_username",
+        "label": "Your TikTok username",
+        "type": "handle",
+        "required": true
+      },
+      {
+        "key": "screenshot_showing_it_done",
+        "label": "Screenshot showing it done",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 30,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Twitter [X]": {
+    "steps": [
+      "Start",
+      "Do it on X",
+      "Upload screenshot",
+      "Employer reviews",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "your_x_username",
+        "label": "Your X username",
+        "type": "handle",
+        "required": true
+      },
+      {
+        "key": "screenshot_showing_it_done",
+        "label": "Screenshot showing it done",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 30,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Youtube": {
+    "steps": [
+      "Start",
+      "Do it on YouTube",
+      "Upload screenshot",
+      "Employer reviews",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "your_youtube_username",
+        "label": "Your YouTube username",
+        "type": "handle",
+        "required": true
+      },
+      {
+        "key": "screenshot_showing_it_done",
+        "label": "Screenshot showing it done",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 30,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Telegram": {
+    "steps": [
+      "Start",
+      "Do it on Telegram",
+      "Upload screenshot",
+      "Employer reviews",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "your_telegram_username",
+        "label": "Your Telegram username",
+        "type": "handle",
+        "required": true
+      },
+      {
+        "key": "screenshot_showing_it_done",
+        "label": "Screenshot showing it done",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 30,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Whatsapp": {
+    "steps": [
+      "Start",
+      "Post or join",
+      "Wait for views",
+      "Upload screenshot",
+      "Employer reviews",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "whatsapp_number_used",
+        "label": "WhatsApp number used",
+        "type": "phone",
+        "required": true
+      },
+      {
+        "key": "screenshot_after_1_hour_showin",
+        "label": "Screenshot after 1 hour showing views",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 240,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Online Vote": {
+    "steps": [
+      "Start",
+      "Vote",
+      "Upload confirmation",
+      "Reviewed",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "screenshot_of_the_vote_confirm",
+        "label": "Screenshot of the vote confirmation",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Platform",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 15,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Review": {
+    "steps": [
+      "Start",
+      "Get your review text",
+      "Post the review",
+      "Submit link and screenshot",
+      "Hold while it stays up",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "link_to_your_published_review",
+        "label": "Link to your published review",
+        "type": "link",
+        "required": true
+      },
+      {
+        "key": "screenshot_of_the_published_re",
+        "label": "Screenshot of the published review",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 7,
+    "time_limit_minutes": 60,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 80
+    }
+  },
+  "Sign Up": {
+    "steps": [
+      "Start",
+      "Sign up",
+      "Submit email used",
+      "Employer checks",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "email_used_to_sign_up",
+        "label": "Email used to sign up",
+        "type": "email",
+        "required": true
+      },
+      {
+        "key": "screenshot_of_the_welcome_page",
+        "label": "Screenshot of the welcome page",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 30,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Stream Music": {
+    "steps": [
+      "Start",
+      "Stream the track",
+      "Upload screenshot",
+      "Reviewed",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "your_streaming_account_name",
+        "label": "Your streaming account name",
+        "type": "handle",
+        "required": true
+      },
+      {
+        "key": "screenshot_of_the_track_playin",
+        "label": "Screenshot of the track playing or in history",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 60,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Survey": {
+    "steps": [
+      "Start",
+      "Answer every question",
+      "Copy the completion code",
+      "Code checked",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "completion_code_shown_at_the_e",
+        "label": "Completion code shown at the end",
+        "type": "code",
+        "required": true
+      }
+    ],
+    "review": "Auto",
+    "spot_pct": 10,
+    "hold_days": 0,
+    "time_limit_minutes": 60,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "UGC": {
+    "steps": [
+      "Start",
+      "Read the brief",
+      "Send a draft",
+      "Employer feedback",
+      "Send final file",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "link_to_the_final_photo_or_vid",
+        "label": "Link to the final photo or video",
+        "type": "link",
+        "required": true
+      },
+      {
+        "key": "caption_or_notes",
+        "label": "Caption or notes",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "i_grant_the_employer_the_usage",
+        "label": "I grant the employer the usage rights in the brief",
+        "type": "check",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 10080,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 80
+    }
+  },
+  "Video Watch Time": {
+    "steps": [
+      "Start",
+      "Watch the whole video",
+      "Upload end screen",
+      "Reviewed",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "screenshot_of_the_end_screen_o",
+        "label": "Screenshot of the end screen or watch history",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Platform",
+    "spot_pct": 20,
+    "hold_days": 0,
+    "time_limit_minutes": 60,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Website": {
+    "steps": [
+      "Start",
+      "Visit the page",
+      "Find the code on the page",
+      "Code checked",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "code_found_on_the_page",
+        "label": "Code found on the page",
+        "type": "code",
+        "required": true
+      },
+      {
+        "key": "page_you_visited",
+        "label": "Page you visited",
+        "type": "link",
+        "required": false
+      }
+    ],
+    "review": "Auto",
+    "spot_pct": 10,
+    "hold_days": 0,
+    "time_limit_minutes": 30,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "TikTok Reward Task": {
+    "steps": [
+      "Start",
+      "Create the TikTok",
+      "Submit link",
+      "Views settle",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "link_to_your_tiktok",
+        "label": "Link to your TikTok",
+        "type": "link",
+        "required": true
+      },
+      {
+        "key": "screenshot_of_views",
+        "label": "Screenshot of views",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 3,
+    "time_limit_minutes": 10080,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 80
+    }
+  },
+  "Data Labelling": {
+    "steps": [
+      "Pass the qualification test",
+      "Label the items in the tool",
+      "Gold questions checked",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "your_labels_one_per_line_",
+        "label": "Your labels (one per line)",
+        "type": "text",
+        "required": true
+      }
+    ],
+    "review": "Auto",
+    "spot_pct": 5,
+    "hold_days": 0,
+    "time_limit_minutes": 30,
+    "repeat": "multi",
+    "requirements": {
+      "kyc": false,
+      "qualification": true,
+      "min_approval_rate": 85
+    }
+  },
+  "Audio Transcription": {
+    "steps": [
+      "Pass the qualification test",
+      "Listen",
+      "Type the transcript",
+      "Quality checked",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "transcript",
+        "label": "Transcript",
+        "type": "text",
+        "required": true
+      }
+    ],
+    "review": "Platform",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 60,
+    "repeat": "multi",
+    "requirements": {
+      "kyc": false,
+      "qualification": true,
+      "min_approval_rate": 85
+    }
+  },
+  "Translation": {
+    "steps": [
+      "Pass the qualification test",
+      "Translate",
+      "Submit",
+      "Employer reviews",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "your_translation",
+        "label": "Your translation",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "language_pair_e_g_english_to_y",
+        "label": "Language pair, e.g. English to Yoruba",
+        "type": "handle",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 240,
+    "repeat": "multi",
+    "requirements": {
+      "kyc": false,
+      "qualification": true,
+      "min_approval_rate": 85
+    }
+  },
+  "Voice & AI Data": {
+    "steps": [
+      "Agree to voice data terms",
+      "Record in a quiet place",
+      "Upload recordings",
+      "Quality checked",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "link_to_your_recordings",
+        "label": "Link to your recordings",
+        "type": "link",
+        "required": true
+      },
+      {
+        "key": "i_agree_my_voice_recordings_ma",
+        "label": "I agree my voice recordings may be used to train the model described in the brief",
+        "type": "check",
+        "required": true
+      }
+    ],
+    "review": "Platform",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 120,
+    "repeat": "multi",
+    "requirements": {
+      "kyc": true,
+      "qualification": false,
+      "min_approval_rate": 80
+    }
+  },
+  "Local Data Collection": {
+    "steps": [
+      "Start",
+      "Go to the place",
+      "Take photo and share location",
+      "Answer questions",
+      "Reviewed",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "photo_taken_on_site",
+        "label": "Photo taken on site",
+        "type": "shot",
+        "required": true
+      },
+      {
+        "key": "location_when_the_photo_was_ta",
+        "label": "Location when the photo was taken",
+        "type": "gps",
+        "required": true
+      },
+      {
+        "key": "answers_to_the_questions",
+        "label": "Answers to the questions",
+        "type": "text",
+        "required": true
+      }
+    ],
+    "review": "Platform",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 240,
+    "repeat": "multi",
+    "requirements": {
+      "kyc": true,
+      "qualification": false,
+      "min_approval_rate": 80
+    }
+  },
+  "App & Website Testing": {
+    "steps": [
+      "Pass the qualification test",
+      "Test the app",
+      "Record your screen",
+      "Report bugs",
+      "Employer reviews",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "bug_report_steps_what_happened",
+        "label": "Bug report: steps, what happened, what you expected",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "link_to_the_screen_recording",
+        "label": "Link to the screen recording",
+        "type": "link",
+        "required": true
+      },
+      {
+        "key": "device_and_os",
+        "label": "Device and OS",
+        "type": "handle",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 120,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": true,
+      "min_approval_rate": 85
+    }
+  },
+  "Mystery Shopping": {
+    "steps": [
+      "Start",
+      "Visit or call",
+      "Fill the report",
+      "Upload receipt",
+      "Reviewed",
+      "Hold",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "visit_report",
+        "label": "Visit report",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "receipt_photo",
+        "label": "Receipt photo",
+        "type": "shot",
+        "required": true
+      },
+      {
+        "key": "location_at_the_visit",
+        "label": "Location at the visit",
+        "type": "gps",
+        "required": true
+      }
+    ],
+    "review": "Platform",
+    "spot_pct": 0,
+    "hold_days": 3,
+    "time_limit_minutes": 2880,
+    "repeat": "once",
+    "requirements": {
+      "kyc": true,
+      "qualification": true,
+      "min_approval_rate": 85
+    }
+  },
+  "Lead Research": {
+    "steps": [
+      "Start",
+      "Research",
+      "Fill the sheet",
+      "Employer samples",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "link_to_your_completed_sheet",
+        "label": "Link to your completed sheet",
+        "type": "link",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 20,
+    "hold_days": 0,
+    "time_limit_minutes": 240,
+    "repeat": "multi",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 80
+    }
+  },
+  "Content Moderation": {
+    "steps": [
+      "Pass the qualification test",
+      "Review items in the tool",
+      "Gold items checked",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "your_decisions_one_per_line_",
+        "label": "Your decisions (one per line)",
+        "type": "text",
+        "required": true
+      }
+    ],
+    "review": "Auto",
+    "spot_pct": 10,
+    "hold_days": 0,
+    "time_limit_minutes": 60,
+    "repeat": "multi",
+    "requirements": {
+      "kyc": true,
+      "qualification": true,
+      "min_approval_rate": 90
+    }
+  },
+  "AI Data Work": {
+    "steps": [
+      "Start",
+      "Do items in the work player",
+      "Quality checks",
+      "Paid for each accepted answer"
+    ],
+    "proof": [
+      {
+        "key": "answers_in_app",
+        "label": "Answers given in the work player",
+        "type": "check",
+        "required": false
+      }
+    ],
+    "review": "Platform",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 1440,
+    "repeat": "multi",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Creative Briefs": {
+    "steps": [
+      "Read the brief",
+      "Make your entry",
+      "Send it with your consents",
+      "The employer chooses the best",
+      "Paid if chosen"
+    ],
+    "proof": [
+      {
+        "key": "entry_in_app",
+        "label": "Entry sent from the brief's page",
+        "type": "check",
+        "required": false
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 1440,
+    "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  }
+}

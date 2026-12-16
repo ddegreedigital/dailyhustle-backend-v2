@@ -1,0 +1,4 @@
+{
+  "subject": "KYC Verification Update Required",
+  "body": "Dear {{first_name}} {{last_name}},<br><br>Thank you for submitting your KYC (Know Your Customer) verification documents.<br><br>Unfortunately, we were unable to approve your verification at this time due to the following reason:<br><br><strong>{{rejection_reason}}</strong><br><br>To complete your verification, please:<br>1. Review the feedback above<br>2. Update your documents accordingly<br>3. Resubmit your KYC information<br><br>Once your documents are approved, you'll have full access to all {{project_title}} features including withdrawals and premium tasks.<br><br>If you need assistance or have questions about the verification process, please contact us at {{support_email}}.<br><br>Best regards,<br>The {{project_title}} Team"
+}

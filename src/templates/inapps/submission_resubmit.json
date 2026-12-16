@@ -1,0 +1,4 @@
+{
+  "title": "Resubmission Required",
+  "description": "Please resubmit your proof for '{{task_title}}'. Reason: {{rejection_reason}}"
+}

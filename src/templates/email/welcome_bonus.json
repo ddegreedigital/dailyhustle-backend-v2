@@ -1,0 +1,4 @@
+{
+  "subject": "Welcome to {{project_title}} - Complete Your Profile to start exploring task!",
+  "body": "Hi {{first_name}},<br><br>Congratulations! 🎉<br><br>Your account has been successfully verified. You're just one step away from starting your earning journey with {{project_title}}.<br><br>To start exploring available tasks, please complete your onboarding in the app.<br><br>If you have any questions or need assistance, feel free to reach out to us at {{support_email}}.<br><br>Happy hustling!<br><br>With regards,<br>The {{project_title}} Team"
+}

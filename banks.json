@@ -1,0 +1,5270 @@
+[
+  {
+    "name": "9 Payment Service Bank (9psb)",
+    "routingKey": "120001",
+    "logoImage": null,
+    "bankCode": "120001",
+    "categoryId": "12",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/9psb.png"
+  },
+  {
+    "name": "Aaa Finance",
+    "routingKey": "050005",
+    "logoImage": null,
+    "bankCode": "050005",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ab Microfinance Bank",
+    "routingKey": "090270",
+    "logoImage": null,
+    "bankCode": "090270",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Abbey Mortgage Bank",
+    "routingKey": "070010",
+    "logoImage": null,
+    "bankCode": "070010",
+    "categoryId": "7",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/abbey_mortgage_bank.png"
+  },
+  {
+    "name": "Abu Microfinance Bank",
+    "routingKey": "090197",
+    "logoImage": null,
+    "bankCode": "090197",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Abucoop Microfinance Bank",
+    "routingKey": "090424",
+    "logoImage": null,
+    "bankCode": "090424",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Abulesoro Microfinance Bank Ltd",
+    "routingKey": "090545",
+    "logoImage": null,
+    "bankCode": "090545",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Accelerex Network Limited",
+    "routingKey": "090202",
+    "logoImage": null,
+    "bankCode": "090202",
+    "categoryId": "11",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Access Bank",
+    "alias": [
+      "ACCESS BANK"
+    ],
+    "routingKey": "000014",
+    "logoImage": null,
+    "bankCode": "000014",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/access.png"
+  },
+  {
+    "name": "Access Bank (diamond)",
+    "routingKey": "000005",
+    "logoImage": null,
+    "bankCode": "000005",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/access.png"
+  },
+  {
+    "name": "Access Money",
+    "routingKey": "100013",
+    "logoImage": null,
+    "bankCode": "100013",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Access Yello & Beta",
+    "routingKey": "100052",
+    "logoImage": null,
+    "bankCode": "100052",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Accion Microfinance Bank",
+    "routingKey": "090134",
+    "logoImage": null,
+    "bankCode": "090134",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/accion_mfb.png"
+  },
+  {
+    "name": "Ada Microfinance Bank",
+    "routingKey": "090483",
+    "logoImage": null,
+    "bankCode": "090483",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Addosser Microfinance Bank",
+    "routingKey": "090160",
+    "logoImage": null,
+    "bankCode": "090160",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Adeyemi College Staff Microfinance Bank",
+    "routingKey": "090268",
+    "logoImage": null,
+    "bankCode": "090268",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Advans La Fayette Microfinance Bank",
+    "routingKey": "090155",
+    "logoImage": null,
+    "bankCode": "090155",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Aella MFB",
+    "routingKey": "090614",
+    "logoImage": null,
+    "bankCode": "090614",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Afekhafe Microfinance Bank",
+    "routingKey": "090292",
+    "logoImage": null,
+    "bankCode": "090292",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Afemai Microfinance Bank",
+    "routingKey": "090518",
+    "logoImage": null,
+    "bankCode": "090518",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ag Mortgage Bank",
+    "routingKey": "100028",
+    "logoImage": null,
+    "bankCode": "100028",
+    "categoryId": "7",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/AG-Mortgage-MFB.png"
+  },
+  {
+    "name": "Agosasa Microfinance Bank",
+    "routingKey": "090371",
+    "logoImage": null,
+    "bankCode": "090371",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Akalabo Microfinance Bank",
+    "routingKey": "090698",
+    "logoImage": null,
+    "bankCode": "090698",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Akpo Microfinance Bank",
+    "routingKey": "090608",
+    "logoImage": null,
+    "bankCode": "090608",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Aku Microfinance Bank",
+    "routingKey": "090531",
+    "logoImage": null,
+    "bankCode": "090531",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Akuchukwu Microfinance Bank Ltd",
+    "routingKey": "090561",
+    "logoImage": null,
+    "bankCode": "090561",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Akwa Savings & Loans Limited",
+    "routingKey": "070025",
+    "logoImage": null,
+    "bankCode": "070025",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Al-barakah Microfinance Bank",
+    "routingKey": "090133",
+    "logoImage": null,
+    "bankCode": "090133",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Al-hayat Microfinance Bank",
+    "routingKey": "090277",
+    "logoImage": null,
+    "bankCode": "090277",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Alekun Microfinance Bank",
+    "routingKey": "090259",
+    "logoImage": null,
+    "bankCode": "090259",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Alert Microfinance Bank",
+    "routingKey": "090297",
+    "logoImage": null,
+    "bankCode": "090297",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "All Workers Microfinance Bank",
+    "routingKey": "090131",
+    "logoImage": null,
+    "bankCode": "090131",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ally Microfinance Bank",
+    "routingKey": "090548",
+    "logoImage": null,
+    "bankCode": "090548",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Alpha Kapital Microfinance Bank",
+    "routingKey": "090169",
+    "logoImage": null,
+    "bankCode": "090169",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Alternative Bank Limited",
+    "routingKey": "000037",
+    "logoImage": null,
+    "bankCode": "000037",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Alvana Microfinance Bank",
+    "routingKey": "090489",
+    "logoImage": null,
+    "bankCode": "090489",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Amac Microfinance Bank",
+    "routingKey": "090394",
+    "logoImage": null,
+    "bankCode": "090394",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Amju Unique Microfinance Bank",
+    "routingKey": "090180",
+    "logoImage": null,
+    "bankCode": "090180",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Amml Microfinance Bank",
+    "routingKey": "090116",
+    "logoImage": null,
+    "bankCode": "090116",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Amoye Microfinance Bank",
+    "routingKey": "090610",
+    "logoImage": null,
+    "bankCode": "090610",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Anchorage Microfinance Bank",
+    "routingKey": "090476",
+    "logoImage": null,
+    "bankCode": "090476",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Aniocha Microfinance Bank",
+    "routingKey": "090469",
+    "logoImage": null,
+    "bankCode": "090469",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Apeks Microfinance Bank",
+    "routingKey": "090143",
+    "logoImage": null,
+    "bankCode": "090143",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Apex Trust MFB",
+    "routingKey": "090737",
+    "logoImage": null,
+    "bankCode": "090737",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Apple Microfinance Bank",
+    "routingKey": "090376",
+    "logoImage": null,
+    "bankCode": "090376",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Aramoko Microfinance Bank",
+    "routingKey": "090307",
+    "logoImage": null,
+    "bankCode": "090307",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Arise Microfinance Bank",
+    "routingKey": "090282",
+    "logoImage": null,
+    "bankCode": "090282",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Aso Savings",
+    "routingKey": "090001",
+    "logoImage": null,
+    "bankCode": "090001",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://nigerianbanks.xyz/logo/asosavings.png"
+  },
+  {
+    "name": "Aspire Microfinance Bank Ltd",
+    "routingKey": "090544",
+    "logoImage": null,
+    "bankCode": "090544",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Assetmatrix Microfinance Bank",
+    "routingKey": "090287",
+    "logoImage": null,
+    "bankCode": "090287",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Assets Microfinance Bank",
+    "routingKey": "090473",
+    "logoImage": null,
+    "bankCode": "090473",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Astrapolaris Microfinance Bank",
+    "routingKey": "090172",
+    "logoImage": null,
+    "bankCode": "090172",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Atbu Microfinance Bank",
+    "routingKey": "090451",
+    "logoImage": null,
+    "bankCode": "090451",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Auchi Microfinance Bank",
+    "routingKey": "090264",
+    "logoImage": null,
+    "bankCode": "090264",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ave Maria Microfinance Bank Ltd",
+    "routingKey": "090600",
+    "logoImage": null,
+    "bankCode": "090600",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Avuenegbe Microfinance Bank",
+    "routingKey": "090478",
+    "logoImage": null,
+    "bankCode": "090478",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Aztec Microfinance Bank",
+    "routingKey": "090540",
+    "logoImage": null,
+    "bankCode": "090540",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Bainescredit MFB",
+    "routingKey": "090188",
+    "logoImage": null,
+    "bankCode": "090188",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/bainescredit_mfb.png"
+  },
+  {
+    "name": "Balera Microfinance Bank Ltd",
+    "routingKey": "090563",
+    "logoImage": null,
+    "bankCode": "090563",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Balogun Fulani Microfinance Bank",
+    "routingKey": "090181",
+    "logoImage": null,
+    "bankCode": "090181",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Balogun Gambari Microfinance Bank",
+    "routingKey": "090326",
+    "logoImage": null,
+    "bankCode": "090326",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Banc Corp Microfinance Bank",
+    "routingKey": "090581",
+    "logoImage": null,
+    "bankCode": "090581",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Banex Microfinance Bank",
+    "routingKey": "090425",
+    "logoImage": null,
+    "bankCode": "090425",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Bankit MFB",
+    "routingKey": "090275",
+    "logoImage": null,
+    "bankCode": "090275",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Bankly Microfinance Bank",
+    "routingKey": "090529",
+    "logoImage": null,
+    "bankCode": "090529",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Bayero University Microfinance Bank",
+    "routingKey": "090316",
+    "logoImage": null,
+    "bankCode": "090316",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Bc Kash Microfinance Bank",
+    "routingKey": "090127",
+    "logoImage": null,
+    "bankCode": "090127",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Bellabank Microfinance Bank",
+    "routingKey": "090672",
+    "logoImage": null,
+    "bankCode": "090672",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Benysta Microfinance Bank",
+    "routingKey": "090413",
+    "logoImage": null,
+    "bankCode": "090413",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Beststar Microfinance Bank",
+    "routingKey": "090615",
+    "logoImage": null,
+    "bankCode": "090615",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Bipc Microfinance Bank",
+    "routingKey": "090336",
+    "logoImage": null,
+    "bankCode": "090336",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Bishopgate Microfinance Bank",
+    "routingKey": "090555",
+    "logoImage": null,
+    "bankCode": "090555",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Blue Investments Microfinance Bank",
+    "routingKey": "090538",
+    "logoImage": null,
+    "bankCode": "090538",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Bluewhales Microfinance Bank",
+    "routingKey": "090431",
+    "logoImage": null,
+    "bankCode": "090431",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Boctrust Microfinance Bank",
+    "routingKey": "090117",
+    "logoImage": null,
+    "bankCode": "090117",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Boi Mf Bank",
+    "routingKey": "090444",
+    "logoImage": null,
+    "bankCode": "090444",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Boji Boji Microfinance Bank",
+    "routingKey": "090494",
+    "logoImage": null,
+    "bankCode": "090494",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Bokkos MFB",
+    "routingKey": "090703",
+    "logoImage": null,
+    "bankCode": "090703",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Bonghe Microfinance Bank",
+    "routingKey": "090319",
+    "logoImage": null,
+    "bankCode": "090319",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Borgu Microfinance Bank",
+    "routingKey": "090395",
+    "logoImage": null,
+    "bankCode": "090395",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Borno Renaissance Microfinance Bank",
+    "routingKey": "090508",
+    "logoImage": null,
+    "bankCode": "090508",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Boromu Microfinance Bank",
+    "routingKey": "090501",
+    "logoImage": null,
+    "bankCode": "090501",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Borstal Microfinance Bank",
+    "routingKey": "090454",
+    "logoImage": null,
+    "bankCode": "090454",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Bosak Microfinance Bank",
+    "routingKey": "090176",
+    "logoImage": null,
+    "bankCode": "090176",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Bowen Microfinance Bank",
+    "routingKey": "090148",
+    "logoImage": null,
+    "bankCode": "090148",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/bowen_mfb.png"
+  },
+  {
+    "name": "Branch International Finance Company Limited",
+    "routingKey": "050006",
+    "logoImage": null,
+    "bankCode": "050006",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Brent Mortgage Bank",
+    "routingKey": "070015",
+    "logoImage": null,
+    "bankCode": "070015",
+    "categoryId": "7",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Brethren Microfinance Bank",
+    "routingKey": "090293",
+    "logoImage": null,
+    "bankCode": "090293",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Bridgeway Microfinanace Bank",
+    "routingKey": "090393",
+    "logoImage": null,
+    "bankCode": "090393",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Brightway Microfinance Bank",
+    "routingKey": "090308",
+    "logoImage": null,
+    "bankCode": "090308",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Broadview Microfinance Bank Ltd",
+    "routingKey": "090568",
+    "logoImage": null,
+    "bankCode": "090568",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Bubayero Microfinance Bank",
+    "routingKey": "090512",
+    "logoImage": null,
+    "bankCode": "090512",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Business Support Microfinance Bank",
+    "routingKey": "090406",
+    "logoImage": null,
+    "bankCode": "090406",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Buypower Microfinance Bank",
+    "routingKey": "090682",
+    "logoImage": null,
+    "bankCode": "090682",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Calabar Microfinance Bank",
+    "routingKey": "090415",
+    "logoImage": null,
+    "bankCode": "090415",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Capitalmetriq Swift Microfinance Bank",
+    "routingKey": "090509",
+    "logoImage": null,
+    "bankCode": "090509",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Capstone Mf Bank",
+    "routingKey": "090445",
+    "logoImage": null,
+    "bankCode": "090445",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Capstone Microfinance Bank",
+    "routingKey": "090445",
+    "logoImage": null,
+    "bankCode": "090445",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Carbon",
+    "routingKey": "100026",
+    "logoImage": null,
+    "bankCode": "100026",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Caretaker Microfinance Bank",
+    "routingKey": "090472",
+    "logoImage": null,
+    "bankCode": "090472",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Cashconnect MFB",
+    "routingKey": "090360",
+    "logoImage": null,
+    "bankCode": "090360",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/CashConnect-MFB.png"
+  },
+  {
+    "name": "Cashrite Microfinance Bank",
+    "routingKey": "090649",
+    "logoImage": null,
+    "bankCode": "090649",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Catland Microfinance Bank",
+    "routingKey": "090498",
+    "logoImage": null,
+    "bankCode": "090498",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Cbn",
+    "routingKey": "000028",
+    "logoImage": null,
+    "bankCode": "000028",
+    "categoryId": "11",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Cbn_tsa",
+    "routingKey": "999001",
+    "logoImage": null,
+    "bankCode": "999001",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Cedar Microfinance Bank Ltd",
+    "routingKey": "090562",
+    "logoImage": null,
+    "bankCode": "090562",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Cellulant",
+    "routingKey": "100005",
+    "logoImage": null,
+    "bankCode": "100005",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Cemcs Microfinance Bank",
+    "routingKey": "090154",
+    "logoImage": null,
+    "bankCode": "090154",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://nigerianbanks.xyz/logo/cemcs-microfinance-bank.png"
+  },
+  {
+    "name": "Chanelle Bank",
+    "routingKey": "090397",
+    "logoImage": null,
+    "bankCode": "090397",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Chase Microfinance Bank",
+    "routingKey": "090523",
+    "logoImage": null,
+    "bankCode": "090523",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Cherish Microfinance Bank",
+    "routingKey": "090440",
+    "logoImage": null,
+    "bankCode": "090440",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Chibueze Microfinance Bank",
+    "routingKey": "090416",
+    "logoImage": null,
+    "bankCode": "090416",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Chikum Microfinance Bank",
+    "routingKey": "090141",
+    "logoImage": null,
+    "bankCode": "090141",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Chukwunenye Microfinance Bank",
+    "routingKey": "090490",
+    "logoImage": null,
+    "bankCode": "090490",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Cit Microfinance Bank",
+    "routingKey": "090144",
+    "logoImage": null,
+    "bankCode": "090144",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Citi Bank",
+    "alias": [
+      "CITI BANK"
+    ],
+    "routingKey": "000009",
+    "logoImage": null,
+    "bankCode": "000009",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/citibank.png"
+  },
+  {
+    "name": "Citizen Trust Microfinance Bank Ltd",
+    "routingKey": "090343",
+    "logoImage": null,
+    "bankCode": "090343",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Clearpay Microfinance Bank",
+    "routingKey": "090482",
+    "logoImage": null,
+    "bankCode": "090482",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Cloverleaf Microfinance Bank",
+    "routingKey": "090511",
+    "logoImage": null,
+    "bankCode": "090511",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Coalcamp Microfinance Bank",
+    "routingKey": "090254",
+    "logoImage": null,
+    "bankCode": "090254",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Coastline Microfinance Bank",
+    "routingKey": "090374",
+    "logoImage": null,
+    "bankCode": "090374",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Confidence Microfinance Bank Ltd",
+    "routingKey": "090530",
+    "logoImage": null,
+    "bankCode": "090530",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Consistent Trust Microfinance Bank Ltd",
+    "routingKey": "090553",
+    "logoImage": null,
+    "bankCode": "090553",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Consumer Microfinance Bank",
+    "routingKey": "090130",
+    "logoImage": null,
+    "bankCode": "090130",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Consumer-MFB.png"
+  },
+  {
+    "name": "Coop Mortgage Bank",
+    "routingKey": "070021",
+    "logoImage": null,
+    "bankCode": "070021",
+    "categoryId": "7",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Corestep Microfinance Bank",
+    "routingKey": "090365",
+    "logoImage": null,
+    "bankCode": "090365",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Coronation Merchant Bank",
+    "alias": [
+      "CORONATION MERCHANT BANK"
+    ],
+    "routingKey": "060001",
+    "logoImage": null,
+    "bankCode": "060001",
+    "categoryId": "6",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/coronation.png"
+  },
+  {
+    "name": "County Finance Ltd",
+    "routingKey": "050001",
+    "logoImage": null,
+    "bankCode": "050001",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Covenant Microfinance Bank",
+    "routingKey": "070006",
+    "logoImage": null,
+    "bankCode": "070006",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Credit Afrique Microfinance Bank",
+    "routingKey": "090159",
+    "logoImage": null,
+    "bankCode": "090159",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Creditville Microfinance Bank",
+    "routingKey": "090611",
+    "logoImage": null,
+    "bankCode": "090611",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Crescent Microfinance Bank",
+    "routingKey": "090526",
+    "logoImage": null,
+    "bankCode": "090526",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Crossriver Microfinance Bank",
+    "routingKey": "090429",
+    "logoImage": null,
+    "bankCode": "090429",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Crutech Microfinance Bank",
+    "routingKey": "090414",
+    "logoImage": null,
+    "bankCode": "090414",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Crystal Finance Compasny Ltd",
+    "routingKey": "050029",
+    "logoImage": null,
+    "bankCode": "050029",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Daily Trust Microfinance Bank",
+    "routingKey": "090705",
+    "logoImage": null,
+    "bankCode": "090706",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Dal Microfinance Bank",
+    "routingKey": "090596",
+    "logoImage": null,
+    "bankCode": "090596",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Davodani Microfinance Bank",
+    "routingKey": "090391",
+    "logoImage": null,
+    "bankCode": "090391",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Daylight Microfinance Bank",
+    "routingKey": "090167",
+    "logoImage": null,
+    "bankCode": "090167",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Delta Trust Mortgage Bank",
+    "routingKey": "070023",
+    "logoImage": null,
+    "bankCode": "070023",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Digitvant MFB",
+    "routingKey": "090745",
+    "logoImage": null,
+    "bankCode": "090745",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Dignity Finance",
+    "routingKey": "050013",
+    "logoImage": null,
+    "bankCode": "050013",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Dot Microfinance Bank",
+    "routingKey": "090470",
+    "logoImage": null,
+    "bankCode": "090470",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Dw MFB",
+    "routingKey": "090721",
+    "logoImage": null,
+    "bankCode": "090721",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "E-barcs Microfinance Bank",
+    "routingKey": "090156",
+    "logoImage": null,
+    "bankCode": "090156",
+    "categoryId": "7",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Eagle Flight Microfinance Bank",
+    "routingKey": "090294",
+    "logoImage": null,
+    "bankCode": "090294",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Eartholeum",
+    "routingKey": "100021",
+    "logoImage": null,
+    "bankCode": "100021",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ebsu Microfinance Bank",
+    "routingKey": "090427",
+    "logoImage": null,
+    "bankCode": "090427",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ecobank Nigeria",
+    "alias": [
+      "ECO BANK"
+    ],
+    "routingKey": "000010",
+    "logoImage": null,
+    "bankCode": "000010",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/ecobank.png"
+  },
+  {
+    "name": "Ecobank Xpress Account",
+    "routingKey": "100008",
+    "logoImage": null,
+    "bankCode": "100008",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ecomobile",
+    "routingKey": "100030",
+    "logoImage": null,
+    "bankCode": "100030",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Edfin Microfinance Bank",
+    "routingKey": "090310",
+    "logoImage": null,
+    "bankCode": "090310",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Egwafin Microfinance Bank Ltd",
+    "routingKey": "090556",
+    "logoImage": null,
+    "bankCode": "090556",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ek-reliable Microfinance Bank",
+    "routingKey": "090389",
+    "logoImage": null,
+    "bankCode": "090389",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ekimogun Microfinance Bank",
+    "routingKey": "090552",
+    "logoImage": null,
+    "bankCode": "090552",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ekondo Microfinance Bank",
+    "routingKey": "090097",
+    "logoImage": null,
+    "bankCode": "090097",
+    "categoryId": "7",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/ekondo_mfb.png"
+  },
+  {
+    "name": "Emaar Microfinance Bank",
+    "routingKey": "090712",
+    "logoImage": null,
+    "bankCode": "090712",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Emerald Microfinance Bank",
+    "routingKey": "090273",
+    "logoImage": null,
+    "bankCode": "090273",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Empire Trust Microfinance Bank",
+    "routingKey": "090114",
+    "logoImage": null,
+    "bankCode": "090114",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Enaira",
+    "routingKey": "000033",
+    "logoImage": null,
+    "bankCode": "000033",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Enco Finance",
+    "routingKey": "050012",
+    "logoImage": null,
+    "bankCode": "050012",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Enrich Microfinance Bank",
+    "routingKey": "090539",
+    "logoImage": null,
+    "bankCode": "090539",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Enterprise Bank",
+    "alias": [
+      "ENTERPRISE BANK"
+    ],
+    "routingKey": "000019",
+    "logoImage": null,
+    "bankCode": "000019",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Esan Microfinance Bank",
+    "routingKey": "090189",
+    "logoImage": null,
+    "bankCode": "090189",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Eso-e Microfinance Bank",
+    "routingKey": "090166",
+    "logoImage": null,
+    "bankCode": "090166",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Etranzact",
+    "routingKey": "100006",
+    "logoImage": null,
+    "bankCode": "100006",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Evangel Microfinance Bank",
+    "routingKey": "090304",
+    "logoImage": null,
+    "bankCode": "090304",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Evergreen Microfinance Bank",
+    "routingKey": "090332",
+    "logoImage": null,
+    "bankCode": "090332",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ewt Microfinance Bank",
+    "routingKey": "090572",
+    "logoImage": null,
+    "bankCode": "090572",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Excellent Microfinance Bank",
+    "routingKey": "090541",
+    "logoImage": null,
+    "bankCode": "090541",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Eyowo",
+    "routingKey": "090328",
+    "logoImage": null,
+    "bankCode": "090328",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fairmoney Microfinance Bank Ltd",
+    "routingKey": "090551",
+    "logoImage": null,
+    "bankCode": "090551",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Fairmoney.png"
+  },
+  {
+    "name": "Fame Microfinance Bank",
+    "routingKey": "090330",
+    "logoImage": null,
+    "bankCode": "090330",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fast Credit",
+    "routingKey": "050009",
+    "logoImage": null,
+    "bankCode": "050009",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fast Microfinance Bank",
+    "routingKey": "090179",
+    "logoImage": null,
+    "bankCode": "090179",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fbnquest Merchant Bank",
+    "routingKey": "060002",
+    "logoImage": null,
+    "bankCode": "060002",
+    "categoryId": "6",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fcmb Microfinance Bank",
+    "routingKey": "090409",
+    "logoImage": null,
+    "bankCode": "090409",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fcmb Mobile",
+    "routingKey": "100031",
+    "logoImage": null,
+    "bankCode": "100031",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fct Microfinance Bank",
+    "routingKey": "090290",
+    "logoImage": null,
+    "bankCode": "090290",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Federal Polytechnic Nekede Microfinance Bank",
+    "routingKey": "090398",
+    "logoImage": null,
+    "bankCode": "090398",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fedpoly Nasarawa Microfinance Bank",
+    "routingKey": "090298",
+    "logoImage": null,
+    "bankCode": "090298",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fets",
+    "routingKey": "100001",
+    "logoImage": null,
+    "bankCode": "100001",
+    "categoryId": "12",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fewchore Finance Company Limited",
+    "routingKey": "050002",
+    "logoImage": null,
+    "bankCode": "050002",
+    "categoryId": "5",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ffs Microfinance Bank",
+    "routingKey": "090153",
+    "logoImage": null,
+    "bankCode": "090153",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fha Mortgage Bank Ltd",
+    "routingKey": "070026",
+    "logoImage": null,
+    "bankCode": "070026",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fidelity Bank",
+    "alias": [
+      "FIDELITY BANK"
+    ],
+    "routingKey": "000007",
+    "logoImage": null,
+    "bankCode": "000007",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/fidelity.png"
+  },
+  {
+    "name": "Fidelity Mobile",
+    "routingKey": "100019",
+    "logoImage": null,
+    "bankCode": "100019",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fidfund Microfinance Bank",
+    "routingKey": "090126",
+    "logoImage": null,
+    "bankCode": "090126",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fims Microfinance Bank",
+    "routingKey": "090507",
+    "logoImage": null,
+    "bankCode": "090507",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Finatrust Microfinance Bank",
+    "routingKey": "090111",
+    "logoImage": null,
+    "bankCode": "090111",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Imperial-Homes-Mortgage_Bank.png"
+  },
+  {
+    "name": "Finca Microfinance Bank",
+    "routingKey": "090400",
+    "logoImage": null,
+    "bankCode": "090400",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Firmus Microfinance Bank",
+    "routingKey": "090366",
+    "logoImage": null,
+    "bankCode": "090366",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "First Bank Of Nigeria",
+    "alias": [
+      "FBN PLC"
+    ],
+    "routingKey": "000016",
+    "logoImage": null,
+    "bankCode": "000016",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/fbn-quest.png"
+  },
+  {
+    "name": "First City Monument Bank",
+    "alias": [
+      "FCMB"
+    ],
+    "routingKey": "000003",
+    "logoImage": null,
+    "bankCode": "000003",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/fcmb.png"
+  },
+  {
+    "name": "First Generation Mortgage Bank",
+    "routingKey": "070014",
+    "logoImage": null,
+    "bankCode": "070014",
+    "categoryId": "7",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "First Heritage Microfinance Bank",
+    "routingKey": "090479",
+    "logoImage": null,
+    "bankCode": "090479",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "First Multiple Microfinance Bank",
+    "routingKey": "090163",
+    "logoImage": null,
+    "bankCode": "090163",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "First Option Microfinance Bank",
+    "routingKey": "090285",
+    "logoImage": null,
+    "bankCode": "090285",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "First Royal Microfinance Bank",
+    "routingKey": "090164",
+    "logoImage": null,
+    "bankCode": "090164",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Firstmidas Microfinance Bank Ltd",
+    "routingKey": "090575",
+    "logoImage": null,
+    "bankCode": "090575",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Firstmonie Wallet",
+    "routingKey": "100014",
+    "logoImage": null,
+    "bankCode": "100014",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Firsttrust Mortgage Bank Nigeria",
+    "routingKey": "090107",
+    "logoImage": null,
+    "bankCode": "090107",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/First-Trust-Mortgage-Bank.png"
+  },
+  {
+    "name": "Focus MFB",
+    "routingKey": "090709",
+    "logoImage": null,
+    "bankCode": "090709",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Focus MFB",
+    "routingKey": "090709",
+    "logoImage": null,
+    "bankCode": "090709",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Foresight Microfinance Bank",
+    "routingKey": "090521",
+    "logoImage": null,
+    "bankCode": "090521",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fortis Microfinance Bank",
+    "routingKey": "070002",
+    "logoImage": null,
+    "bankCode": "070002",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fortis Mobile",
+    "routingKey": "100016",
+    "logoImage": null,
+    "bankCode": "100016",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Fortis-Mobile.png"
+  },
+  {
+    "name": "Fortress Microfinance Bank",
+    "routingKey": "090486",
+    "logoImage": null,
+    "bankCode": "090486",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fsdh",
+    "routingKey": "400001",
+    "logoImage": null,
+    "bankCode": "400001",
+    "categoryId": "4",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fud Microfinance Bank",
+    "routingKey": "090318",
+    "logoImage": null,
+    "bankCode": "090318",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fullrange Microfinance Bank",
+    "routingKey": "090145",
+    "logoImage": null,
+    "bankCode": "090145",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Fundquest Financial Services Ltd",
+    "routingKey": "050010",
+    "logoImage": null,
+    "bankCode": "050010",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Futminna Microfinance Bank",
+    "routingKey": "090438",
+    "logoImage": null,
+    "bankCode": "090438",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Futo Microfinance Bank",
+    "routingKey": "090158",
+    "logoImage": null,
+    "bankCode": "090158",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Gabsyn Microfinance Bank",
+    "routingKey": "090591",
+    "logoImage": null,
+    "bankCode": "090591",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Garki Microfinance Bank",
+    "routingKey": "090484",
+    "logoImage": null,
+    "bankCode": "090484",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Gashua Microfinance Bank",
+    "routingKey": "090168",
+    "logoImage": null,
+    "bankCode": "090168",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Gateway Mortgage Bank Ltd",
+    "routingKey": "070009",
+    "logoImage": null,
+    "bankCode": "070009",
+    "categoryId": "7",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Gbede Microfinance Bank",
+    "routingKey": "090579",
+    "logoImage": null,
+    "bankCode": "090579",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Giant Stride Microfinance Bank",
+    "routingKey": "090475",
+    "logoImage": null,
+    "bankCode": "090475",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Gidauniyar Alheri Microfinance Bank",
+    "routingKey": "090621",
+    "logoImage": null,
+    "bankCode": "090621",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Giginya Microfinance Bank",
+    "routingKey": "090411",
+    "logoImage": null,
+    "bankCode": "090411",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Girei Microfinanace Bank",
+    "routingKey": "090186",
+    "logoImage": null,
+    "bankCode": "090186",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Giwa Microfinance Bank",
+    "routingKey": "090441",
+    "logoImage": null,
+    "bankCode": "090441",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Globus Bank",
+    "routingKey": "000027",
+    "logoImage": null,
+    "bankCode": "000027",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/globus_bank.png"
+  },
+  {
+    "name": "Glory Microfinance Bank",
+    "routingKey": "090278",
+    "logoImage": null,
+    "bankCode": "090278",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Gmb Microfinance Bank",
+    "routingKey": "090408",
+    "logoImage": null,
+    "bankCode": "090408",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Goldman Microfinance Bank",
+    "routingKey": "090574",
+    "logoImage": null,
+    "bankCode": "090574",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Gombe Microfinance Bank Ltd",
+    "routingKey": "090586",
+    "logoImage": null,
+    "bankCode": "090586",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Good Neighbours Microfinance Bank",
+    "routingKey": "090467",
+    "logoImage": null,
+    "bankCode": "090467",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Gowans Microfinance Bank",
+    "routingKey": "090122",
+    "logoImage": null,
+    "bankCode": "090122",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Grant Mf Bank",
+    "routingKey": "090335",
+    "logoImage": null,
+    "bankCode": "090335",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Green Energy Microfinance Bank Ltd",
+    "routingKey": "090550",
+    "logoImage": null,
+    "bankCode": "090550",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Greenacres MFB",
+    "routingKey": "090599",
+    "logoImage": null,
+    "bankCode": "090599",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Greenbank Microfinance Bank",
+    "routingKey": "090178",
+    "logoImage": null,
+    "bankCode": "090178",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Greenville Microfinance Bank",
+    "routingKey": "090269",
+    "logoImage": null,
+    "bankCode": "090269",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Greenwich Merchant Bank",
+    "routingKey": "060004",
+    "logoImage": null,
+    "bankCode": "060004",
+    "categoryId": "6",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Grooming MFB",
+    "routingKey": "090195",
+    "logoImage": null,
+    "bankCode": "090195",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Grooming-MFB.png"
+  },
+  {
+    "name": "Gt Mobile",
+    "routingKey": "100009",
+    "logoImage": null,
+    "bankCode": "100009",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Gti Microfinance Bank",
+    "routingKey": "090385",
+    "logoImage": null,
+    "bankCode": "090385",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Guaranty Trust Bank",
+    "alias": [
+      "GUARANTY TRUST BANK PLC",
+      "GT BANK",
+      "GTB"
+    ],
+    "routingKey": "000013",
+    "logoImage": null,
+    "bankCode": "000013",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/gtb.png"
+  },
+  {
+    "name": "Gwong Microfinance Bank",
+    "routingKey": "090500",
+    "logoImage": null,
+    "bankCode": "090500",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Hackman Microfinance Bank",
+    "routingKey": "090147",
+    "logoImage": null,
+    "bankCode": "090147",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Haggai Mortgage Bank Ltd",
+    "routingKey": "070017",
+    "logoImage": null,
+    "bankCode": "070017",
+    "categoryId": "7",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Halacredit Microfinance Bank",
+    "routingKey": "090291",
+    "logoImage": null,
+    "bankCode": "090291",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Hasal Microfinance Bank",
+    "routingKey": "090121",
+    "logoImage": null,
+    "bankCode": "090121",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Headway Microfinance Bank",
+    "routingKey": "090363",
+    "logoImage": null,
+    "bankCode": "090363",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Hedonmark",
+    "routingKey": "100017",
+    "logoImage": null,
+    "bankCode": "100017",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Heritage Bank",
+    "routingKey": "000020",
+    "logoImage": null,
+    "bankCode": "000020",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Highland Microfinance Bank",
+    "routingKey": "090418",
+    "logoImage": null,
+    "bankCode": "090418",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Homebase Mortgage Bank",
+    "routingKey": "070024",
+    "logoImage": null,
+    "bankCode": "070024",
+    "categoryId": "7",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Hopepsb",
+    "routingKey": "120002",
+    "logoImage": null,
+    "bankCode": "120002",
+    "categoryId": "11",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Iba MFB",
+    "routingKey": "090598",
+    "logoImage": null,
+    "bankCode": "090598",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ibank Microfinance Bank",
+    "routingKey": "090115",
+    "logoImage": null,
+    "bankCode": "090115",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ibbu MFB",
+    "routingKey": "090697",
+    "logoImage": null,
+    "bankCode": "090697",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ibeto Microfinance Bank",
+    "routingKey": "090439",
+    "logoImage": null,
+    "bankCode": "090439",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ibile Microfinance Bank",
+    "routingKey": "090118",
+    "logoImage": null,
+    "bankCode": "090118",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ibolo Micorfinance Bank Ltd",
+    "routingKey": "090532",
+    "logoImage": null,
+    "bankCode": "090532",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ibom Fadama Microfinance Bank",
+    "routingKey": "090519",
+    "logoImage": null,
+    "bankCode": "090519",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ibu-aje Microfinance",
+    "routingKey": "090488",
+    "logoImage": null,
+    "bankCode": "090488",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ic Globalmicrofinance Bank",
+    "routingKey": "090520",
+    "logoImage": null,
+    "bankCode": "090520",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ihala Microfinance Bank",
+    "routingKey": "090725",
+    "logoImage": null,
+    "bankCode": "090725",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ijebu-ife Microfinance Bank Ltd",
+    "routingKey": "090546",
+    "logoImage": null,
+    "bankCode": "090546",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ikenne Microfinance Bank",
+    "routingKey": "090324",
+    "logoImage": null,
+    "bankCode": "090324",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ikire Microfinance Bank",
+    "routingKey": "090279",
+    "logoImage": null,
+    "bankCode": "090279",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ikoyi-osun Microfinance Bank",
+    "routingKey": "090536",
+    "logoImage": null,
+    "bankCode": "090536",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ilaro Poly Microfinance Bank Ltd",
+    "routingKey": "090571",
+    "logoImage": null,
+    "bankCode": "090571",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ile-oluji Microfinance Bank",
+    "routingKey": "090710",
+    "logoImage": null,
+    "bankCode": "090710",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ilisan Microfinance Bank",
+    "routingKey": "090370",
+    "logoImage": null,
+    "bankCode": "090370",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Illorin Microfinance Bank",
+    "routingKey": "090350",
+    "logoImage": null,
+    "bankCode": "090350",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ilora Microfinance Bank",
+    "routingKey": "090430",
+    "logoImage": null,
+    "bankCode": "090430",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Imo State Microfinance Bank",
+    "routingKey": "090258",
+    "logoImage": null,
+    "bankCode": "090258",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Imowo MFB",
+    "routingKey": "090417",
+    "logoImage": null,
+    "bankCode": "090417",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Imowo_MFB.png"
+  },
+  {
+    "name": "Imperial Homes Mortgage Bank",
+    "routingKey": "100024",
+    "logoImage": null,
+    "bankCode": "100024",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Imperial-Homes-Mortgage_Bank.png"
+  },
+  {
+    "name": "Infinity MFB",
+    "routingKey": "090157",
+    "logoImage": null,
+    "bankCode": "090157",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Infinity Trust Mortgage Bank",
+    "routingKey": "070016",
+    "logoImage": null,
+    "bankCode": "070016",
+    "categoryId": "7",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Innocentives Kesh",
+    "routingKey": "100029",
+    "logoImage": null,
+    "bankCode": "100029",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Insight Microfinance Bank",
+    "routingKey": "090434",
+    "logoImage": null,
+    "bankCode": "090434",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Interland Microfinance Bank",
+    "routingKey": "090386",
+    "logoImage": null,
+    "bankCode": "090386",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Iperu Microfinance Bank",
+    "routingKey": "090493",
+    "logoImage": null,
+    "bankCode": "090493",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Irl Microfinance Bank",
+    "routingKey": "090149",
+    "logoImage": null,
+    "bankCode": "090149",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Isaleoyo Microfinance Bank",
+    "routingKey": "090377",
+    "logoImage": null,
+    "bankCode": "090377",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ishie Microfinance Bank",
+    "routingKey": "090428",
+    "logoImage": null,
+    "bankCode": "090428",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Island MFB",
+    "routingKey": "090584",
+    "logoImage": null,
+    "bankCode": "090584",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Isua MFB",
+    "routingKey": "090701",
+    "logoImage": null,
+    "bankCode": "090701",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Isua Microfinance Bank",
+    "routingKey": "090701",
+    "logoImage": null,
+    "bankCode": "090701",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Isuofia Microfinance Bank",
+    "routingKey": "090353",
+    "logoImage": null,
+    "bankCode": "090353",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Itex Integrated Services Ltd",
+    "routingKey": "090211",
+    "logoImage": null,
+    "bankCode": "090211",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Iwade Microfinance Bank Ltd",
+    "routingKey": "090578",
+    "logoImage": null,
+    "bankCode": "090578",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Iwoama Microfinance Bank",
+    "routingKey": "090543",
+    "logoImage": null,
+    "bankCode": "090543",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Iyamoye Microfinance Bank Ltd",
+    "routingKey": "090570",
+    "logoImage": null,
+    "bankCode": "090570",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Iyeru Okin Microfinance Bank Ltd",
+    "routingKey": "090337",
+    "logoImage": null,
+    "bankCode": "090337",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Iyin Ekiti MFB",
+    "routingKey": "090620",
+    "logoImage": null,
+    "bankCode": "090620",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Izon Microfinance Bank",
+    "routingKey": "090421",
+    "logoImage": null,
+    "bankCode": "090421",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Jaiz Bank",
+    "alias": [
+      "JAIZ BANK"
+    ],
+    "routingKey": "000006",
+    "logoImage": null,
+    "bankCode": "000006",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/jaiz.png"
+  },
+  {
+    "name": "Jessefield Microfinance Bank",
+    "routingKey": "090352",
+    "logoImage": null,
+    "bankCode": "090352",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Jubilee Life",
+    "routingKey": "090003",
+    "logoImage": null,
+    "bankCode": "090003",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Kadpoly Microfinance Bank",
+    "routingKey": "090320",
+    "logoImage": null,
+    "bankCode": "090320",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Kano Poly MFB",
+    "routingKey": "090592",
+    "logoImage": null,
+    "bankCode": "090592",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Kayvee Microfinance Bank",
+    "routingKey": "090554",
+    "logoImage": null,
+    "bankCode": "090554",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Kc Microfinance Bank",
+    "routingKey": "090549",
+    "logoImage": null,
+    "bankCode": "090549",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Kcmb Microfinance Bank",
+    "routingKey": "090191",
+    "logoImage": null,
+    "bankCode": "090191",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Kegow",
+    "routingKey": "100015",
+    "logoImage": null,
+    "bankCode": "100015",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Kegow (chamsmobile)",
+    "routingKey": "100036",
+    "logoImage": null,
+    "bankCode": "100036",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Kenechukwu Microfinance Bank",
+    "routingKey": "090602",
+    "logoImage": null,
+    "bankCode": "090602",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Keystone Bank",
+    "alias": [
+      "KEYSTONE BANK"
+    ],
+    "routingKey": "000002",
+    "logoImage": null,
+    "bankCode": "000002",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/keystone.png"
+  },
+  {
+    "name": "Kingdom College Microfinance Bank",
+    "routingKey": "090487",
+    "logoImage": null,
+    "bankCode": "090487",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Kku Microfinance Bank",
+    "routingKey": "090606",
+    "logoImage": null,
+    "bankCode": "090606",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Kolomoni Microfinance Bank",
+    "routingKey": "090480",
+    "logoImage": null,
+    "bankCode": "090480",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Kongapay",
+    "routingKey": "100025",
+    "logoImage": null,
+    "bankCode": "100025",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Konga_Pay.png"
+  },
+  {
+    "name": "Kontagora Microfinance Bank",
+    "routingKey": "090299",
+    "logoImage": null,
+    "bankCode": "090299",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Kredi Money MFB Ltd",
+    "routingKey": "090380",
+    "logoImage": null,
+    "bankCode": "090380",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/kredimoney.png"
+  },
+  {
+    "name": "Kuda Microfinance Bank",
+    "routingKey": "090267",
+    "logoImage": null,
+    "bankCode": "090267",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/kuda.png"
+  },
+  {
+    "name": "Kwasu Mf Bank",
+    "routingKey": "090450",
+    "logoImage": null,
+    "bankCode": "090450",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Lagos Building Investment Company Plc",
+    "routingKey": "070012",
+    "logoImage": null,
+    "bankCode": "070012",
+    "categoryId": "7",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Landgold Microfinance Bank",
+    "routingKey": "090422",
+    "logoImage": null,
+    "bankCode": "090422",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Lapo Microfinance Bank",
+    "routingKey": "090177",
+    "logoImage": null,
+    "bankCode": "090177",
+    "categoryId": "0",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Lavender Microfinance Bank",
+    "routingKey": "090271",
+    "logoImage": null,
+    "bankCode": "090271",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Legend Microfinance Bank",
+    "routingKey": "090372",
+    "logoImage": null,
+    "bankCode": "090372",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Letshego MFB",
+    "routingKey": "090420",
+    "logoImage": null,
+    "bankCode": "090420",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Levite MFB",
+    "routingKey": "090731",
+    "logoImage": null,
+    "bankCode": "090731",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Lifegate Microfinance Bank Ltd",
+    "routingKey": "090557",
+    "logoImage": null,
+    "bankCode": "090557",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Light Microfinance Bank",
+    "routingKey": "090477",
+    "logoImage": null,
+    "bankCode": "090477",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Links Microfinance Bank",
+    "routingKey": "090435",
+    "logoImage": null,
+    "bankCode": "090435",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Livingtrust Mortgage Bank Plc",
+    "routingKey": "070007",
+    "logoImage": null,
+    "bankCode": "070007",
+    "categoryId": "7",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Lobrem Microfinance Bank",
+    "routingKey": "090537",
+    "logoImage": null,
+    "bankCode": "090537",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Lotus Bank",
+    "routingKey": "000029",
+    "logoImage": null,
+    "bankCode": "000029",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Lovonus Microfinance Bank",
+    "routingKey": "090265",
+    "logoImage": null,
+    "bankCode": "090265",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "M36",
+    "routingKey": "100035",
+    "logoImage": null,
+    "bankCode": "100035",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Mab Allianz MFB",
+    "routingKey": "090623",
+    "logoImage": null,
+    "bankCode": "090623",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Macrod MFB",
+    "routingKey": "090603",
+    "logoImage": null,
+    "bankCode": "090603",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Macrod MFB",
+    "routingKey": "090603 ",
+    "logoImage": null,
+    "bankCode": "090603 ",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Madobi MFB",
+    "routingKey": "090605",
+    "logoImage": null,
+    "bankCode": "090605",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Maestro MFB",
+    "routingKey": "090746",
+    "logoImage": null,
+    "bankCode": "090746",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Mainland Microfinance Bank",
+    "routingKey": "090323",
+    "logoImage": null,
+    "bankCode": "090323",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Mainstreet MFB",
+    "routingKey": "090171",
+    "logoImage": null,
+    "bankCode": "090171",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/mainstreet_mfb.png"
+  },
+  {
+    "name": "Maintrust Microfinance Bank",
+    "routingKey": "090465",
+    "logoImage": null,
+    "bankCode": "090465",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Malachy Microfinance Bank",
+    "routingKey": "090174",
+    "logoImage": null,
+    "bankCode": "090174",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Manny Microfinance Bank",
+    "routingKey": "090383",
+    "logoImage": null,
+    "bankCode": "090383",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Maritime Microfinance Bank",
+    "routingKey": "090410",
+    "logoImage": null,
+    "bankCode": "090410",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Mautech Microfinance Bank",
+    "routingKey": "090423",
+    "logoImage": null,
+    "bankCode": "090423",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Mayfair Microfinance Bank",
+    "routingKey": "090321",
+    "logoImage": null,
+    "bankCode": "090321",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Mayfresh Mortgage Bank",
+    "routingKey": "070019",
+    "logoImage": null,
+    "bankCode": "070019",
+    "categoryId": "7",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Medef Microfinance Bank",
+    "routingKey": "090612",
+    "logoImage": null,
+    "bankCode": "090612",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Megapraise Microfinance Bank",
+    "routingKey": "090280",
+    "logoImage": null,
+    "bankCode": "090280",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Memphis Microfinance Bank",
+    "routingKey": "090432",
+    "logoImage": null,
+    "bankCode": "090432",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Mercury MFB",
+    "routingKey": "090589",
+    "logoImage": null,
+    "bankCode": "090589",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Mgbidi Microfinance Bank",
+    "routingKey": "090528",
+    "logoImage": null,
+    "bankCode": "090528",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Michael Okpara Uniagric Microfinance Bank",
+    "routingKey": "090659",
+    "logoImage": null,
+    "bankCode": "090659",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Microbiz Microfinance Bank",
+    "routingKey": "090587",
+    "logoImage": null,
+    "bankCode": "090587",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Microcred Microfinance Bank",
+    "routingKey": "090136",
+    "logoImage": null,
+    "bankCode": "090136",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Microvis Microfinance Bank",
+    "routingKey": "090113",
+    "logoImage": null,
+    "bankCode": "090113",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Midland Microfinance Bank",
+    "routingKey": "090192",
+    "logoImage": null,
+    "bankCode": "090192",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Mint-finex MFB",
+    "routingKey": "090281",
+    "logoImage": null,
+    "bankCode": "090281",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Mkobo Microfinance Bank Ltd",
+    "routingKey": "090455",
+    "logoImage": null,
+    "bankCode": "090455",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Molusi Microfinance Bank",
+    "routingKey": "090362",
+    "logoImage": null,
+    "bankCode": "090362",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Monarch Microfinance Bank",
+    "routingKey": "090462",
+    "logoImage": null,
+    "bankCode": "090462",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Money Box",
+    "routingKey": "100020",
+    "logoImage": null,
+    "bankCode": "100020",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Money Master Psb",
+    "routingKey": "120005",
+    "logoImage": null,
+    "bankCode": "120005",
+    "categoryId": "12",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/MONEYMASTER-PSB.png"
+  },
+  {
+    "name": "Money Trust Microfinance Bank",
+    "routingKey": "090129",
+    "logoImage": null,
+    "bankCode": "090129",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Moniepoint MFB",
+    "routingKey": "090405",
+    "logoImage": null,
+    "bankCode": "090405",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/moniepoint.png"
+  },
+  {
+    "name": "Moyofade Mf Bank",
+    "routingKey": "090448",
+    "logoImage": null,
+    "bankCode": "090448",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Mozfin Microfinance Bank",
+    "routingKey": "090392",
+    "logoImage": null,
+    "bankCode": "090392",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Mtn Momo Psb",
+    "routingKey": "120003",
+    "logoImage": null,
+    "bankCode": "120003",
+    "categoryId": "12",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Momo-PSB.png"
+  },
+  {
+    "name": "Mutual Benefits Microfinance Bank",
+    "routingKey": "090190",
+    "logoImage": null,
+    "bankCode": "090190",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Mutual Trust Microfinance Bank",
+    "routingKey": "090151",
+    "logoImage": null,
+    "bankCode": "090151",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Naf MFB",
+    "routingKey": "090740",
+    "logoImage": null,
+    "bankCode": "090740",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Nagarta Microfinance Bank",
+    "routingKey": "090152",
+    "logoImage": null,
+    "bankCode": "090152",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Nasarawa Microfinance Bank",
+    "routingKey": "090349",
+    "logoImage": null,
+    "bankCode": "090349",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ndiorah Microfinance Bank",
+    "routingKey": "090128",
+    "logoImage": null,
+    "bankCode": "090128",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Neptune Microfinance Bank",
+    "routingKey": "090329",
+    "logoImage": null,
+    "bankCode": "090329",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "New Dawn Microfinance Bank",
+    "routingKey": "090205",
+    "logoImage": null,
+    "bankCode": "090205",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "New Golden Pastures Microfinance Bank",
+    "routingKey": "090378",
+    "logoImage": null,
+    "bankCode": "090378",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "New Prudential Bank",
+    "routingKey": "090108",
+    "logoImage": null,
+    "bankCode": "090108",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Newedge Finance Ltd",
+    "routingKey": "050004",
+    "logoImage": null,
+    "bankCode": "050004",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Nice Microfinance Bank",
+    "routingKey": "090459",
+    "logoImage": null,
+    "bankCode": "090459",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Nigeria Prisons Microfinance Bank",
+    "routingKey": "090505",
+    "logoImage": null,
+    "bankCode": "090505",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Nigerian Navy MFB",
+    "routingKey": "090263",
+    "logoImage": null,
+    "bankCode": "090263",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Nip Virtual Bank",
+    "routingKey": "999999",
+    "logoImage": null,
+    "bankCode": "999999",
+    "categoryId": "11",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Nirsal National Microfinance Bank",
+    "routingKey": "090194",
+    "logoImage": null,
+    "bankCode": "090194",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Nkpolu-ust Microfinance",
+    "routingKey": "090535",
+    "logoImage": null,
+    "bankCode": "090535",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Nnew Women Microfinance Bank",
+    "routingKey": "090283",
+    "logoImage": null,
+    "bankCode": "090283",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Nomase MFB",
+    "routingKey": "090736",
+    "logoImage": null,
+    "bankCode": "090736",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Nova Bank",
+    "routingKey": "060003",
+    "logoImage": null,
+    "bankCode": "060003",
+    "categoryId": "6",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Nova_Bank.png"
+  },
+  {
+    "name": "Novus MFB",
+    "routingKey": "090734",
+    "logoImage": null,
+    "bankCode": "090734",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Nownow Digital Systems Limited",
+    "routingKey": "100032",
+    "logoImage": null,
+    "bankCode": "100032",
+    "categoryId": "0",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Npf Microfinance Bank",
+    "routingKey": "070001",
+    "logoImage": null,
+    "bankCode": "070001",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Nsuk Microfinance Bank",
+    "routingKey": "090491",
+    "logoImage": null,
+    "bankCode": "090491",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Nuggets MFB",
+    "routingKey": "090676",
+    "logoImage": null,
+    "bankCode": "090676",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Numo Microfinance Bank",
+    "routingKey": "090516",
+    "logoImage": null,
+    "bankCode": "090516",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Nuture Microfinance Bank",
+    "routingKey": "090364",
+    "logoImage": null,
+    "bankCode": "090364",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Nwannegadi Microfinance Bank",
+    "routingKey": "090399",
+    "logoImage": null,
+    "bankCode": "090399",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Oakland Microfinance Bank",
+    "routingKey": "090437",
+    "logoImage": null,
+    "bankCode": "090437",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Oau Microfinance Bank",
+    "routingKey": "090345",
+    "logoImage": null,
+    "bankCode": "090345",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Oche Microfinance Bank",
+    "routingKey": "090333",
+    "logoImage": null,
+    "bankCode": "090333",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Octopus Microfinance Bank Ltd",
+    "routingKey": "090576",
+    "logoImage": null,
+    "bankCode": "090576",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ogberuru MFB",
+    "routingKey": "090738",
+    "logoImage": null,
+    "bankCode": "090738",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ogige MFB",
+    "routingKey": "090739",
+    "logoImage": null,
+    "bankCode": "090739",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ohafia Microfinance Bank",
+    "routingKey": "090119",
+    "logoImage": null,
+    "bankCode": "090119",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ojokoro Microfinance Bank",
+    "routingKey": "090527",
+    "logoImage": null,
+    "bankCode": "090527",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Oke-aro Oredegbe Microfinance Bank Ltd",
+    "routingKey": "090565",
+    "logoImage": null,
+    "bankCode": "090565",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Okpoga Microfinance Bank",
+    "routingKey": "090161",
+    "logoImage": null,
+    "bankCode": "090161",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Okuku Microfinance Bank Ltd",
+    "routingKey": "090566",
+    "logoImage": null,
+    "bankCode": "090566",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Olabisi Onabanjo University Microfinance",
+    "routingKey": "090272",
+    "logoImage": null,
+    "bankCode": "090272",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Olofin Owena Microfinance Bank",
+    "routingKey": "090468",
+    "logoImage": null,
+    "bankCode": "090468",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Olowolagba Microfinance Bank",
+    "routingKey": "090404",
+    "logoImage": null,
+    "bankCode": "090404",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Oluchukwu Microfinance Bank",
+    "routingKey": "090471",
+    "logoImage": null,
+    "bankCode": "090471",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Oluyole Microfinance Bank",
+    "routingKey": "090460",
+    "logoImage": null,
+    "bankCode": "090460",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Omak Microfinance Bank",
+    "routingKey": "090700",
+    "logoImage": null,
+    "bankCode": "090700",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Omiye Microfinance Bank",
+    "routingKey": "090295",
+    "logoImage": null,
+    "bankCode": "090295",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Opay",
+    "routingKey": "100004",
+    "logoImage": null,
+    "bankCode": "100004",
+    "categoryId": "12",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/OPAY.png"
+  },
+  {
+    "name": "Optimus Bank Limited",
+    "alias": [
+      "OPTIMUS BANK"
+    ],
+    "routingKey": "000036",
+    "logoImage": null,
+    "bankCode": "000036",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Optimus-Bank.png"
+  },
+  {
+    "name": "Oraukwu Microfinance Bank",
+    "routingKey": "090492",
+    "logoImage": null,
+    "bankCode": "090492",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Orisun MFB",
+    "routingKey": "090588",
+    "logoImage": null,
+    "bankCode": "090588",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Orokam Microfinance Bank Ltd",
+    "routingKey": "090567",
+    "logoImage": null,
+    "bankCode": "090567",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Oscotech Microfinance Bank",
+    "routingKey": "090396",
+    "logoImage": null,
+    "bankCode": "090396",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ospoly Microfinance Bank",
+    "routingKey": "090456",
+    "logoImage": null,
+    "bankCode": "090456",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Otech Microfinance Bank Ltd",
+    "routingKey": "090580",
+    "logoImage": null,
+    "bankCode": "090580",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Otuo Microfinance Bank Ltd",
+    "routingKey": "090542",
+    "logoImage": null,
+    "bankCode": "090542",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Paga",
+    "routingKey": "100002",
+    "logoImage": null,
+    "bankCode": "100002",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/paga.png"
+  },
+  {
+    "name": "Page Microfinance Bank",
+    "routingKey": "070008",
+    "logoImage": null,
+    "bankCode": "070008",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Palmcoast Microfinance Bank",
+    "routingKey": "090497",
+    "logoImage": null,
+    "bankCode": "090497",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Palmpay",
+    "routingKey": "100033",
+    "logoImage": null,
+    "bankCode": "100033",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Palmpay.png"
+  },
+  {
+    "name": "Parallex Bank",
+    "routingKey": "000030",
+    "logoImage": null,
+    "bankCode": "000030",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/parallex_bank.png"
+  },
+  {
+    "name": "Parkway - Readycash",
+    "routingKey": "100003",
+    "logoImage": null,
+    "bankCode": "100003",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/parkway_readycash.png"
+  },
+  {
+    "name": "Parralex Microfinance Bank",
+    "routingKey": "090004",
+    "logoImage": null,
+    "bankCode": "090004",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Patrickgold Microfinance Bank",
+    "routingKey": "090317",
+    "logoImage": null,
+    "bankCode": "090317",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Paystack-titan",
+    "routingKey": "100039",
+    "logoImage": null,
+    "bankCode": "100039",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/titan_paystack.png"
+  },
+  {
+    "name": "Peace Microfinance Bank",
+    "routingKey": "090402",
+    "logoImage": null,
+    "bankCode": "090402",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Pecantrust Microfinance Bank",
+    "routingKey": "090137",
+    "logoImage": null,
+    "bankCode": "090137",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/PecanTrust-MFB.png"
+  },
+  {
+    "name": "Peniel Microfinance Bank",
+    "routingKey": "090379",
+    "logoImage": null,
+    "bankCode": "090379",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Pennywise Microfinance Bank",
+    "routingKey": "090196",
+    "logoImage": null,
+    "bankCode": "090196",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Personal Trust MFB",
+    "routingKey": "090135",
+    "logoImage": null,
+    "bankCode": "090135",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Personal-MFB-Ltd..png"
+  },
+  {
+    "name": "Petra Microfinance Bank",
+    "routingKey": "090165",
+    "logoImage": null,
+    "bankCode": "090165",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Pillar Microfinance Bank",
+    "routingKey": "090289",
+    "logoImage": null,
+    "bankCode": "090289",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Platinum Mortgage Bank",
+    "routingKey": "070013",
+    "logoImage": null,
+    "bankCode": "070013",
+    "categoryId": "7",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Polaris Bank",
+    "alias": [
+      "POLARIS BANK"
+    ],
+    "routingKey": "000008",
+    "logoImage": null,
+    "bankCode": "000008",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/polaris.png"
+  },
+  {
+    "name": "Polyibadan Microfinance Bank",
+    "routingKey": "090534",
+    "logoImage": null,
+    "bankCode": "090534",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Polyunwana MFB",
+    "routingKey": "090296",
+    "logoImage": null,
+    "bankCode": "090296",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Preeminent Microfinance Bank",
+    "routingKey": "090412",
+    "logoImage": null,
+    "bankCode": "090412",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Premium Trust Bank",
+    "routingKey": "000031",
+    "logoImage": null,
+    "bankCode": "000031",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Prestige Microfinance Bank",
+    "routingKey": "090274",
+    "logoImage": null,
+    "bankCode": "090274",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Prisco Microfinance Bank",
+    "routingKey": "090481",
+    "logoImage": null,
+    "bankCode": "090481",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Pristine Divitis Microfinance Bank",
+    "routingKey": "090499",
+    "logoImage": null,
+    "bankCode": "090499",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Projects Microfinance Bank",
+    "routingKey": "090503",
+    "logoImage": null,
+    "bankCode": "090503",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Prospa Capital Microfinance Bank",
+    "routingKey": "090495",
+    "logoImage": null,
+    "bankCode": "090495",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Providus Bank",
+    "alias": [
+      "PROVIDUS BANK"
+    ],
+    "routingKey": "000023",
+    "logoImage": null,
+    "bankCode": "000023",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/providus.png"
+  },
+  {
+    "name": "Purplemoney Microfinance Bank",
+    "routingKey": "090303",
+    "logoImage": null,
+    "bankCode": "090303",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Pyramid Microfinance Bank",
+    "routingKey": "090657",
+    "logoImage": null,
+    "bankCode": "090657",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Qube Microfinance Bank Ltd",
+    "routingKey": "090569",
+    "logoImage": null,
+    "bankCode": "090569",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Quickfund MFB",
+    "routingKey": "090261",
+    "logoImage": null,
+    "bankCode": "090261",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Radalpha Microfinance Bank",
+    "routingKey": "090496",
+    "logoImage": null,
+    "bankCode": "090496",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Rahama Microfinance Bank",
+    "routingKey": "090170",
+    "logoImage": null,
+    "bankCode": "090170",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Rand Merchant Bank",
+    "routingKey": "000024",
+    "logoImage": null,
+    "bankCode": "000024",
+    "categoryId": "6",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/rand_merchant_bank.png"
+  },
+  {
+    "name": "Rayyan Microfinance Bank",
+    "routingKey": "090616",
+    "logoImage": null,
+    "bankCode": "090616",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Refuge Mortgage Bank",
+    "routingKey": "070011",
+    "logoImage": null,
+    "bankCode": "070011",
+    "categoryId": "7",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Regent Microfinance Bank",
+    "routingKey": "090125",
+    "logoImage": null,
+    "bankCode": "090125",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Rehoboth Microfinance Bank",
+    "routingKey": "090463",
+    "logoImage": null,
+    "bankCode": "090463",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Reliance Microfinance Bank",
+    "routingKey": "090173",
+    "logoImage": null,
+    "bankCode": "090173",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Renmoney Microfinance Bank",
+    "routingKey": "090198",
+    "logoImage": null,
+    "bankCode": "090198",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Rephidim Microfinance Bank",
+    "routingKey": "090322",
+    "logoImage": null,
+    "bankCode": "090322",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Rex Microfinance Bank",
+    "routingKey": "090449",
+    "logoImage": null,
+    "bankCode": "090449",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Richway Microfinance Bank",
+    "routingKey": "090132",
+    "logoImage": null,
+    "bankCode": "090132",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Rigo Microfinance Bank",
+    "routingKey": "090433",
+    "logoImage": null,
+    "bankCode": "090433",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Rima Growth Pathway Microfinance Bank",
+    "routingKey": "090515",
+    "logoImage": null,
+    "bankCode": "090515",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Rima Microfinance Bank",
+    "routingKey": "090443",
+    "logoImage": null,
+    "bankCode": "090443",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Rockshield Microfinance Bank",
+    "routingKey": "090547",
+    "logoImage": null,
+    "bankCode": "090547",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Royal Exchange Microfinance Bank",
+    "routingKey": "090138",
+    "logoImage": null,
+    "bankCode": "090138",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Rubies Microfinance Bank",
+    "routingKey": "090175",
+    "logoImage": null,
+    "bankCode": "090175",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Sabi MFB",
+    "routingKey": "090727",
+    "logoImage": null,
+    "bankCode": "090727",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Safe Haven Microfinance Bank",
+    "routingKey": "090286",
+    "logoImage": null,
+    "bankCode": "090286",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/safe_haven_mfb.png"
+  },
+  {
+    "name": "Safe Haven Sandbox Bank",
+    "routingKey": "999240",
+    "logoImage": null,
+    "bankCode": "999240",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/safe_haven_mfb.png"
+  },
+  {
+    "name": "Safe Trust",
+    "routingKey": "090006",
+    "logoImage": null,
+    "bankCode": "090006",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Safegate Microfinance Bank",
+    "routingKey": "090485",
+    "logoImage": null,
+    "bankCode": "090485",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Sagamu Microfinance Bank",
+    "routingKey": "090140",
+    "logoImage": null,
+    "bankCode": "090140",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Sagegrey Finance Ltd",
+    "routingKey": "050003",
+    "logoImage": null,
+    "bankCode": "050003",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Seap Microfinance Bank",
+    "routingKey": "090513",
+    "logoImage": null,
+    "bankCode": "090513",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Seed Capital Microfinance Bank",
+    "routingKey": "090112",
+    "logoImage": null,
+    "bankCode": "090112",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Seedvest Microfinance Bank",
+    "routingKey": "090369",
+    "logoImage": null,
+    "bankCode": "090369",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Shalom Microfinance Bank",
+    "routingKey": "090502",
+    "logoImage": null,
+    "bankCode": "090502",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Sherperd Trust Microfinance Bank",
+    "routingKey": "090401",
+    "logoImage": null,
+    "bankCode": "090401",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Shield Microfinance Bank Ltd",
+    "routingKey": "090559",
+    "logoImage": null,
+    "bankCode": "090559",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Shongom Microfinance Bank Ltd",
+    "routingKey": "090558",
+    "logoImage": null,
+    "bankCode": "090558",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Signature Bank",
+    "alias": [
+      "SIGNATURE BANK"
+    ],
+    "routingKey": "000034",
+    "logoImage": null,
+    "bankCode": "000034",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Signature-Bank.png"
+  },
+  {
+    "name": "Simple Finance Ltd",
+    "routingKey": "050008",
+    "logoImage": null,
+    "bankCode": "050008",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Sincere MFB",
+    "routingKey": "090339",
+    "logoImage": null,
+    "bankCode": "090339",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Smartcash Payment Service Bank",
+    "routingKey": "120004",
+    "logoImage": null,
+    "bankCode": "120004",
+    "categoryId": "0",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Snow Microfinance Bank",
+    "routingKey": "090573",
+    "logoImage": null,
+    "bankCode": "090573",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Solid Allianze Microfinance Bank",
+    "routingKey": "090506",
+    "logoImage": null,
+    "bankCode": "090506",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Solidrock Microfinance Bank",
+    "routingKey": "090524",
+    "logoImage": null,
+    "bankCode": "090524",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Sparkle",
+    "routingKey": "090325",
+    "logoImage": null,
+    "bankCode": "090325",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/sparkle.png"
+  },
+  {
+    "name": "Spectrum Microfinance Bank",
+    "routingKey": "090436",
+    "logoImage": null,
+    "bankCode": "090436",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Stanbic Ibtc - Ease Wallet",
+    "routingKey": "100007",
+    "logoImage": null,
+    "bankCode": "100007",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Stanbic Ibtc Bank",
+    "alias": [
+      "STANBIC IBTC BANK"
+    ],
+    "routingKey": "000012",
+    "logoImage": null,
+    "bankCode": "000012",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/stanbic.png"
+  },
+  {
+    "name": "Standard Chartered Bank",
+    "alias": [
+      "STANDARD CHARTERED BANK"
+    ],
+    "routingKey": "000021",
+    "logoImage": null,
+    "bankCode": "000021",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/standard_chartered.png"
+  },
+  {
+    "name": "Standard Microfinance Bank",
+    "routingKey": "090182",
+    "logoImage": null,
+    "bankCode": "090182",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Stanford Microfinance Bank",
+    "routingKey": "090162",
+    "logoImage": null,
+    "bankCode": "090162",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Stateside MFB",
+    "routingKey": "090583",
+    "logoImage": null,
+    "bankCode": "090583",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Stb Mortgage Bank",
+    "routingKey": "070022",
+    "logoImage": null,
+    "bankCode": "070022",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Stellas Microfinance Bank",
+    "routingKey": "090262",
+    "logoImage": null,
+    "bankCode": "090262",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Stellas.png"
+  },
+  {
+    "name": "Sterling Bank",
+    "alias": [
+      "STERLING BANK"
+    ],
+    "routingKey": "000001",
+    "logoImage": null,
+    "bankCode": "000001",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/sterling.png"
+  },
+  {
+    "name": "Sterling Mobile",
+    "routingKey": "100022",
+    "logoImage": null,
+    "bankCode": "100022",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Stockcorp Microfinance Bank",
+    "routingKey": "090340",
+    "logoImage": null,
+    "bankCode": "090340",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Sulspap Microfinance Bank",
+    "routingKey": "090305",
+    "logoImage": null,
+    "bankCode": "090305",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Sunbeam Microfinance Bank",
+    "routingKey": "090302",
+    "logoImage": null,
+    "bankCode": "090302",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Suntrust Bank",
+    "alias": [
+      "SUNTRUST BANK"
+    ],
+    "routingKey": "000022",
+    "logoImage": null,
+    "bankCode": "000022",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/suntrust.png"
+  },
+  {
+    "name": "Support Microfinance Bank",
+    "routingKey": "090446",
+    "logoImage": null,
+    "bankCode": "090446",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Supreme Microfinance Bank Ltd",
+    "routingKey": "090564",
+    "logoImage": null,
+    "bankCode": "090564",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Tag Pay",
+    "routingKey": "100023",
+    "logoImage": null,
+    "bankCode": "100023",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Taj Bank",
+    "routingKey": "000026",
+    "logoImage": null,
+    "bankCode": "000026",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/taj_bank.png"
+  },
+  {
+    "name": "Taj Wallet",
+    "routingKey": "080002",
+    "logoImage": null,
+    "bankCode": "080002",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Tanadi MFB (crust)",
+    "routingKey": "090560",
+    "logoImage": null,
+    "bankCode": "090560",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Tangerine Money",
+    "routingKey": "090426",
+    "logoImage": null,
+    "bankCode": "090426",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/tangerine_money.png"
+  },
+  {
+    "name": "Tasued Microfinance Bank Ltd",
+    "routingKey": "090593",
+    "logoImage": null,
+    "bankCode": "090593",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Teasy Mobile",
+    "routingKey": "100010",
+    "logoImage": null,
+    "bankCode": "100010",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Tekla Finance Ltd",
+    "routingKey": "050007",
+    "logoImage": null,
+    "bankCode": "050007",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Tenn Microfinance Bank",
+    "routingKey": "090716",
+    "logoImage": null,
+    "bankCode": "090716",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "The Millenium Microfinance Bank",
+    "routingKey": "090711",
+    "logoImage": null,
+    "bankCode": "090711",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Think Finance Microfinance Bank",
+    "routingKey": "090373",
+    "logoImage": null,
+    "bankCode": "090373",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Titan Trust Bank",
+    "routingKey": "000025",
+    "logoImage": null,
+    "bankCode": "000025",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/titan_trust_bank.png"
+  },
+  {
+    "name": "Tofa Microfinance Bank",
+    "routingKey": "090714",
+    "logoImage": null,
+    "bankCode": "090714",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Total Trust Microfinance Bank",
+    "routingKey": "090613",
+    "logoImage": null,
+    "bankCode": "090613",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Transpay MFB",
+    "routingKey": "090708",
+    "logoImage": null,
+    "bankCode": "090708",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/TransPayMFB.png"
+  },
+  {
+    "name": "Trident Microfinance Bank",
+    "routingKey": "090146",
+    "logoImage": null,
+    "bankCode": "090146",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Trinity Financial Services Ltd",
+    "routingKey": "050014",
+    "logoImage": null,
+    "bankCode": "050014",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Triple A Microfinance Bank",
+    "routingKey": "090525",
+    "logoImage": null,
+    "bankCode": "090525",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Trust Microfinance Bank",
+    "routingKey": "090327",
+    "logoImage": null,
+    "bankCode": "090327",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Trustbanc J6 Microfinance Bank Limited",
+    "routingKey": "090123",
+    "logoImage": null,
+    "bankCode": "090123",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Trustbond Mortgage Bank",
+    "routingKey": "090005",
+    "logoImage": null,
+    "bankCode": "090005",
+    "categoryId": "7",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Trustfund Microfinance Bank",
+    "routingKey": "090276",
+    "logoImage": null,
+    "bankCode": "090276",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "U & C Microfinance Bank",
+    "routingKey": "090315",
+    "logoImage": null,
+    "bankCode": "090315",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Uba Moni",
+    "routingKey": "000040",
+    "logoImage": null,
+    "bankCode": "000040",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ucee MFB",
+    "routingKey": "090706",
+    "logoImage": null,
+    "bankCode": "090706",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ucee Microfinance Bank",
+    "routingKey": "090706",
+    "logoImage": null,
+    "bankCode": "090706",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Uda Microfinance Bank",
+    "routingKey": "090403",
+    "logoImage": null,
+    "bankCode": "090403",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Uhuru Microfinance Bank",
+    "routingKey": "090517",
+    "logoImage": null,
+    "bankCode": "090517",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Ummah Microfinance Bank",
+    "routingKey": "090609",
+    "logoImage": null,
+    "bankCode": "090609",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Umuchinemere Procredit Microfinance Bank",
+    "routingKey": "090514",
+    "logoImage": null,
+    "bankCode": "090514",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Umunnachi Microfinance Bank",
+    "routingKey": "090510",
+    "logoImage": null,
+    "bankCode": "090510",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Unaab Microfinance Bank",
+    "routingKey": "090331",
+    "logoImage": null,
+    "bankCode": "090331",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Uniben Microfinance Bank",
+    "routingKey": "090266",
+    "logoImage": null,
+    "bankCode": "090266",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Unical Microfinance Bank",
+    "routingKey": "090193",
+    "logoImage": null,
+    "bankCode": "090193",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Uniibadan Microfinance Bank",
+    "routingKey": "090461",
+    "logoImage": null,
+    "bankCode": "090461",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Unilag Microfinance Bank",
+    "routingKey": "090452",
+    "logoImage": null,
+    "bankCode": "090452",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Unilorin Microfinance Bank",
+    "routingKey": "090341",
+    "logoImage": null,
+    "bankCode": "090341",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Unimaid Microfinance Bank",
+    "routingKey": "090464",
+    "logoImage": null,
+    "bankCode": "090464",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Union Bank",
+    "alias": [
+      "UNION BANK"
+    ],
+    "routingKey": "000018",
+    "logoImage": null,
+    "bankCode": "000018",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/union.png"
+  },
+  {
+    "name": "United Bank For Africa",
+    "alias": [
+      "UBA"
+    ],
+    "routingKey": "000004",
+    "logoImage": null,
+    "bankCode": "000004",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/uba.png"
+  },
+  {
+    "name": "Unity Bank",
+    "alias": [
+      "UNITY BANK"
+    ],
+    "routingKey": "000011",
+    "logoImage": null,
+    "bankCode": "000011",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/unity_bank.png"
+  },
+  {
+    "name": "Uniuyo Microfinance Bank",
+    "routingKey": "090338",
+    "logoImage": null,
+    "bankCode": "090338",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "University Of Nigeria, Nsukka Microfinance Bank",
+    "routingKey": "090251",
+    "logoImage": null,
+    "bankCode": "090251",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Unubi MFB",
+    "routingKey": "090719",
+    "logoImage": null,
+    "bankCode": "090719",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Uzondu Mf Bank",
+    "routingKey": "090453",
+    "logoImage": null,
+    "bankCode": "090453",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Vale Finance",
+    "routingKey": "050020",
+    "logoImage": null,
+    "bankCode": "050020",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Vale-Finance.png"
+  },
+  {
+    "name": "Verdant Microfinance Bank",
+    "routingKey": "090474",
+    "logoImage": null,
+    "bankCode": "090474",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Vfd MFB",
+    "routingKey": "090110",
+    "logoImage": null,
+    "bankCode": "090110",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/VFD_MFB.png"
+  },
+  {
+    "name": "Virtue Microfinance Bank",
+    "routingKey": "090150",
+    "logoImage": null,
+    "bankCode": "090150",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Visa Microfinance Bank",
+    "routingKey": "090139",
+    "logoImage": null,
+    "bankCode": "090139",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Vt Networks",
+    "routingKey": "100012",
+    "logoImage": null,
+    "bankCode": "100012",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Waya Microfinance Bank Ltd",
+    "routingKey": "090590",
+    "logoImage": null,
+    "bankCode": "090590",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Wema Bank",
+    "alias": [
+      "WEMA BANK",
+      "ALAT"
+    ],
+    "routingKey": "000017",
+    "logoImage": null,
+    "bankCode": "000017",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/wema.png"
+  },
+  {
+    "name": "Weston-charis MFB",
+    "routingKey": "090741",
+    "logoImage": null,
+    "bankCode": "090741",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Wetland Microfinance Bank",
+    "routingKey": "090120",
+    "logoImage": null,
+    "bankCode": "090120",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Winview Bank",
+    "routingKey": "090419",
+    "logoImage": null,
+    "bankCode": "090419",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Wra Microfinance Bank",
+    "routingKey": "090631",
+    "logoImage": null,
+    "bankCode": "090631",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Xpress Payments",
+    "routingKey": "090201",
+    "logoImage": null,
+    "bankCode": "090201",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Xpress Wallet",
+    "routingKey": "100040",
+    "logoImage": null,
+    "bankCode": "100040",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Xslnce Microfinance Bank",
+    "routingKey": "090124",
+    "logoImage": null,
+    "bankCode": "090124",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Yct Microfinance Bank",
+    "routingKey": "090466",
+    "logoImage": null,
+    "bankCode": "090466",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Yes Microfinance Bank",
+    "routingKey": "090142",
+    "logoImage": null,
+    "bankCode": "090142",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Yes-MFB.png"
+  },
+  {
+    "name": "Yobe Microfinance Bank",
+    "routingKey": "090252",
+    "logoImage": null,
+    "bankCode": "090252",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Zedvance Finance Ltd",
+    "routingKey": "050019",
+    "logoImage": null,
+    "bankCode": "050019",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Zefa MFB",
+    "routingKey": "090747",
+    "logoImage": null,
+    "bankCode": "090747",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Zenith Bank",
+    "alias": [
+      "ZENITH BANK"
+    ],
+    "routingKey": "000015",
+    "logoImage": null,
+    "bankCode": "000015",
+    "categoryId": "2",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/zenith.png"
+  },
+  {
+    "name": "Zenith Easy Wallet",
+    "routingKey": "100034",
+    "logoImage": null,
+    "bankCode": "100034",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Zenith Mobile",
+    "routingKey": "100018",
+    "logoImage": null,
+    "bankCode": "100018",
+    "categoryId": "10",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  },
+  {
+    "name": "Zikora Microfinance Bank",
+    "routingKey": "090504",
+    "logoImage": null,
+    "bankCode": "090504",
+    "categoryId": "9",
+    "nubanCode": null,
+    "logo": "https://d38v990enafbk6.cloudfront.net/Default-Bank.png"
+  }
+]

@@ -1,0 +1,4 @@
+{
+    "subject": "A User Has Submitted Proof for Your Task on {{project_title}}!",
+    "body": "Dear {{advertiser_name}},<br><br> Great news! A user has submitted their proof for your task and is awaiting your review.<br><br> <strong>Task:</strong> {{task_title}}<br> <strong>User:</strong> {{user_name}}<br> <strong>User Email:</strong> {{user_email}}<br> <strong>Reward per Worker:</strong> ₦{{reward_amount}}<br><br> Please review the submitted proof and approve or reject it. <a href='{{frontend_url}}/campaign-submissions/{{task_id}}?proof={{task_proof_id}}' style='color: #007bff; text-decoration: none;'>Click here to view the submission</a>.<br><br> With regards,<br> The {{project_title}} Team"
+}

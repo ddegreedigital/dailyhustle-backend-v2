@@ -1,0 +1,4 @@
+{
+  "subject": "Congratulations! Your Task Submission Has Been Approved",
+  "body": "Dear {{user_name}},<br><br>Great news! Your task submission has been approved by the employer.<br><br><strong>Task Details:</strong><br>• <strong>Title:</strong> {{task_title}}<br>• <strong>Reward:</strong> ₦{{reward_amount}}<br><br>Your reward has been processed and credited to your wallet. You can now withdraw your earnings or use them for other activities on {{project_title}}.<br><br>Thank you for your excellent work! Keep completing tasks to earn more rewards.<br><br>Best regards,<br>The {{project_title}} Team"
+}

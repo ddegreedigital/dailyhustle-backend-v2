@@ -1,0 +1,4 @@
+{
+    "title": "New Task Available! 🎯",
+    "description": "{{task_title}} - Earn ₦{{reward_amount}} by completing this task. Category: {{category}}"
+}

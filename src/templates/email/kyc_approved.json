@@ -1,0 +1,4 @@
+{
+  "subject": "KYC Verification Approved - Welcome to {{project_title}}!",
+  "body": "Dear {{first_name}} {{last_name}},<br><br>Congratulations! Your KYC (Know Your Customer) verification has been successfully approved.<br><br>You now have full access to all {{project_title}} features, including:<br>• Withdrawing your earnings<br>• Adding bank accounts<br>• Accessing premium tasks<br><br>Thank you for completing the verification process. You can now enjoy the complete {{project_title}} experience!<br><br>If you have any questions, feel free to reach out to us at {{support_email}}.<br><br>Best regards,<br>The {{project_title}} Team"
+}

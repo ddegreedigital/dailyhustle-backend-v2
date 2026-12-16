@@ -1,0 +1,4 @@
+{
+    "subject": "Admin Login Verification Code",
+    "body": "Dear {{first_name}} {{last_name}},<br><br> A login attempt was made to your admin account. To complete the login process, please enter the following One-Time Password (OTP): <br><br> <strong>{{verification_code}}</strong> <br><br> This OTP is valid for <strong>10 minutes</strong>. If you did not attempt to login, please secure your account immediately.<br><br> For any assistance, feel free to reach out to us at {{support_email}}.<br><br> With regards,<br> The {{project_title}} Security Team"
+}

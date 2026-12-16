@@ -1,0 +1,4 @@
+{
+  "subject": "You've Earned ₦{{earnings_amount}} from Your Referral! 💰",
+  "body": "Dear {{referrer_name}},<br><br>Great news! You've just earned referral rewards from {{project_title}}.<br><br><strong>Referral Earnings Details:</strong><br>• <strong>Amount Earned:</strong> ₦{{earnings_amount}}<br>• <strong>Referred Friend:</strong> {{referred_user_name}}<br>• <strong>Task Completed:</strong> {{task_title}}<br>• <strong>Task Category:</strong> {{task_category}}<br><br>The reward has been automatically credited to your wallet. You can now withdraw your earnings or use them for other activities on {{project_title}}.<br><br><strong>Keep Earning More!</strong><br>Share your referral code with more friends and earn rewards every time they complete a task. The more friends you refer, the more you earn!<br><br>Thank you for being an active member of the {{project_title}} community!<br><br>Best regards,<br>The {{project_title}} Team"
+}
