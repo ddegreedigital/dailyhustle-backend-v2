@@ -32,6 +32,8 @@ jobs:
       - run: npm ci --no-audit --fund=false
       - name: Lint (errors fail the build)
         run: npx eslint .
+      - name: Build TypeScript
+        run: npm run build
       - name: Unit tests (no database)
         run: npm run test:unit
         env: { NEW_RELIC_ENABLED: "false", NODE_ENV: test }
@@ -87,4 +89,4 @@ jobs:
         run: |
           if [ -z "$API_URL" ]; then echo "::warning::No API URL secret; smoke test skipped."; exit 0; fi
           sleep 90
-          node scripts/smoke-test.js
+          npx --yes tsx scripts/smoke-test.ts

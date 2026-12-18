@@ -1,17 +1,25 @@
 // eslint.config.cjs
 const js = require("@eslint/js");
 const globals = require("globals");
+const tseslint = require("typescript-eslint");
 
-module.exports = [
-  js.configs.recommended,
+module.exports = tseslint.config(
   {
-    ignores: ["**/src/logger/**", "**/src/tests**"],
+    ignores: [
+      "dist/**",
+      "node_modules/**",
+      "coverage/**",
+      "**/src/logger/**",
+      "**/src/tests/**",
+    ],
   },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
   {
     languageOptions: {
       ecmaVersion: "latest",
       globals: {
-        ...globals.node, // This includes 'process', 'require', 'module' etc.
+        ...globals.node,
         commonjs: true,
         es2021: true,
       },
@@ -27,9 +35,11 @@ module.exports = [
       "no-undefined": "error",
       "no-undef-init": "error",
       "no-constant-binary-expression": "off",
+      "@typescript-eslint/no-require-imports": "off",
+      "@typescript-eslint/no-explicit-any": "error",
     },
     linterOptions: {
       reportUnusedDisableDirectives: false,
     },
   },
-];
+);

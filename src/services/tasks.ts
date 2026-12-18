@@ -1,0 +1,2270 @@
+const {
+  taskModel,
+  userModel,
+  taskProofModel,
+  advertiserModel,
+  adminModel,
+  walletModel,
+  transactionModel,
+  notificationModel,
+} = require("../models");
+const validation = require("./validation/task");
+const BaseService = require("./base");
+const helpers = require("../utils/helpers");
+const { asyncLibWrapper, wrapper } = require("../utils/wrappers");
+const { AppError } = require("../middleware/error");
+const notificationService = require("./notifications");
+const taskProofService = require("./taskProof");
+const trailService = require("./trails");
+const mongoose = require("mongoose");
+const { listToCsv } = require("../utils/listToCsv");
+const logger = require("../logger");
+const pricing = require("../utils/pricing");
+const workflows = require("../utils/workflows");
+const politicalRules = require("../utils/political");
+const { flagSubmissions } = require("../utils/reviewFlags");
+const policy = require("../utils/policy");
+const trust = require("./trust");
+const screening = require("./screening");
+const proofChecks = require("./proofChecks");
+const pacing = require("./pacing");
+const bankTemplate = require("../utils/bankTemplate");
+const dataWorkRules = require("../utils/dataWork");
+const creativeRules = require("../utils/creative");
+const ugcRules = require("../utils/ugc");
+const fmcgRules = require("../utils/fmcg");
+const dataWork = require("./dataWork");
+const BANK_MAX_WAITING = 50;
+const SETTLE_DAYS = 90;
+const BUNDLE = require("../utils/bundleKey");
+const webhooks = require("./webhooks");
+
+class TaskService extends BaseService {
+  constructor() {
+    super(taskModel, validation);
+  }
+
+  create = asyncLibWrapper(async (params, currentUser: { _id?: unknown; type?: string } = {}, req = null) => {
+    require("../utils/cleanText").campaign(params);
+    const { error } = this.validation.create(params);
+    if (error) throw new AppError(400, error.details[0].message);
+
+    const isAdvertiser = currentUser.type?.toLowerCase() === "advertiser";
+    // Bundle step details come only from the bundles service (a Symbol key).
+    const bundle = params[BUNDLE];
+    delete params[BUNDLE];
+    delete params.bundle_id; delete params.bundle_step; delete params.bundle_rule;
+    if (bundle) {
+      params.bundle_id = bundle.id;
+      params.bundle_step = bundle.step;
+      params.bundle_rule = bundle.rule || null;
+    }
+    // AI data work: items come with the task, and the budget is sized from
+    // them (every item times the overlap, plus the hidden test answers).
+    let dataItems = null;
+    if (params.category === dataWorkRules.CATEGORY) {
+      try {
+        const settings = dataWorkRules.cleanSettings(params.data || {}, params.sub_category);
+        const { items, tests } = dataWorkRules.cleanItems(params.data && params.data.items, settings);
+        const need = dataWorkRules.answersNeeded(settings, items.length);
+        params.data = { ...settings, items_total: items.length, tests_total: tests.length, counts: { real: 0, test: 0 } };
+        params.slots = { ...(params.slots || {}), max: need.total };
+        dataItems = { items, tests };
+      } catch (m) {
+        if (m instanceof AppError) throw m;
+        throw new AppError(400, String(m));
+      }
+    } else {
+      delete params.data;
+    }
+    // Creative briefs: the employer pays upfront for up to N picks (1-10) and
+    // only the entries they choose are paid out; the rest comes back on close.
+    let isBrief = false;
+    if (params.category === creativeRules.CATEGORY) {
+      try {
+        const brief = creativeRules.cleanBrief(params.creative || {}, params.sub_category);
+        const picks = Math.round(Number(params.slots?.max));
+        if (!(picks >= 1 && picks <= 10)) throw "Choose how many entries you may pick: 1 to 10.";
+        params.creative = { ...brief, entries: 0, deadline_at: null, review_until: null, settled_at: null };
+        params.slots = { ...(params.slots || {}), max: picks };
+        isBrief = true;
+      } catch (m) {
+        if (m instanceof AppError) throw m;
+        throw new AppError(400, String(m));
+      }
+    } else {
+      delete params.creative;
+    }
+    // Political Campaign: verified political accounts only, inside the legal
+    // campaign window, Nigeria only, ID-checked workers who opted in.
+    let isPolitical = false;
+    if (politicalRules.isPolitical(params.category)) {
+      const ptype = politicalRules.typeOf(params.sub_category);
+      if (isAdvertiser) {
+        const adv = await advertiserModel.findById(currentUser._id).select("political").lean();
+        const pa = (adv && adv.political) || {};
+        if (pa.status !== "approved") throw new AppError(403, "Political jobs need a verified political account. Apply under Settings, Political account.");
+        if (pa.org_type === "civic" && !(ptype && ptype.civic)) throw new AppError(403, "Civic groups can post Voter Education only, never for a party or candidate.");
+      }
+      try {
+        params.political = politicalRules.cleanPolitical(params.political || {}, params.sub_category);
+      } catch (m) {
+        if (m instanceof AppError) throw m;
+        throw new AppError(400, m.message || String(m));
+      }
+      params.countries = ["Nigeria"];
+      params.country = "Nigeria";
+      isPolitical = true;
+    } else {
+      delete params.political;
+    }
+    // FMCG: store audits, retailer work and consumer tasks, each with its own proof.
+    let isFmcg = false;
+    if (fmcgRules.isFmcg(params.category)) {
+      try { params.fmcg = fmcgRules.cleanFmcg(params.fmcg || {}, params.sub_category); } catch (m) { throw new AppError(400, m.message || String(m)); }
+      isFmcg = true;
+    } else {
+      delete params.fmcg;
+    }
+    // UGC Creation: creators are hired (1-50 places), not entered; the pay
+    // has a floor set by the brief (length, photos, rights, add-ons).
+    let isUgc = false;
+    let ugcHold = 0;
+    if (params.category === ugcRules.CATEGORY) {
+      if (!params.ugc) throw new AppError(400, "Post UGC campaigns from the UGC brief form (Campaign types, UGC Creation).");
+      try {
+        const b = ugcRules.cleanBrief(params.ugc, params.sub_category);
+        const places = Math.round(Number(params.slots?.max));
+        if (!(places >= 1 && places <= 50)) throw "Choose how many creators to hire: 1 to 50.";
+        const floor = pricing.minimumPrice(params.category, params.sub_category);
+        if (floor === null) throw "This UGC task type isn't available.";
+        const least = ugcRules.minPay(b, floor);
+        if (!(Number(params.reward?.amount_per_worker) >= least)) throw `For this brief, pay each creator at least ₦${least.toLocaleString("en-NG")}.`;
+        ugcHold = b.handling === "reimburse" ? b.reimburse_cap * places : 0;
+        params.ugc = { ...b, applications: 0, apply_until: null, settled_at: null, hold: { per: b.reimburse_cap, total: ugcHold, used: 0, refunded: 0 } };
+        params.slots = { ...(params.slots || {}), max: places };
+        isUgc = true;
+      } catch (m) {
+        if (m instanceof AppError) throw m;
+        throw new AppError(400, String(m));
+      }
+    } else {
+      delete params.ugc;
+    }
+    // Account Opening (employer campaigns): the provider pays per confirmed
+    // step; each entry is budgeted at the most one customer can earn.
+    let isAccount = false;
+    if (params.category === bankTemplate.CATEGORY) {
+      if (!isAdvertiser) throw new AppError(400, "Staff create account opening jobs as Special Tasks.");
+      try { params.bank = bankTemplate.forEmployer(params.bank || {}, params.sub_category); } catch (m) { throw new AppError(400, String(m)); }
+      params.reward = { ...(params.reward || {}), amount_per_worker: bankTemplate.maxPerEntry(params.bank) };
+      // The safety steps (customer does everything on their own phone) are
+      // always part of the instructions, whatever else the employer writes.
+      const b = bankTemplate.brief(params.bank);
+      params.instructions = b.instructions;
+      if (String(params.description || "").trim().length < 40) params.description = b.description;
+      isAccount = true;
+    }
+    const perWorker = Number(params.reward?.amount_per_worker);
+    const workers = Number(params.slots?.max);
+
+    if (isAdvertiser) {
+      // The server sets the price. Whatever total the browser sent is ignored.
+      let q;
+      try {
+        q = pricing.quote({
+          category: params.category,
+          subCategory: params.sub_category,
+          perWorker,
+          workers,
+          ...((isBrief || isUgc) && { minWorkers: 1 }),
+        });
+      } catch (message) {
+        throw new AppError(400, String(message));
+      }
+      // The brief must pass the campaign policy (no passwords, no pay-to-work,
+      // honest reviews, no collecting other people's data).
+      const verdict = policy.check({ title: params.title, description: [params.description, isFmcg ? [params.fmcg.brand, params.fmcg.products.join(" "), (params.fmcg.questions || []).map((q) => `${q.question} ${q.options.join(" ")}`).join("\n")].join("\n") : "", isBrief ? params.creative.brief : "", isUgc ? [params.ugc.brief, params.ugc.messages.join("\n"), params.ugc.must_show].join("\n") : "", isPolitical ? params.political.sponsor : "", isPolitical && params.political.poll ? params.political.poll.questions.map((q) => `${q.question} ${q.options.join(" ")}`).join("\n") : ""].filter(Boolean).join("\n"), instructions: [params.instructions, isBrief ? params.creative.script : "", isUgc ? params.ugc.script : ""].filter(Boolean).join("\n") });
+      if (!verdict.ok) {
+        throw new AppError(400, verdict.issues.filter((i) => i.level === "block").map((i) => i.message).join(" "));
+      }
+      params.reward = { ...params.reward, amount: q.total, amount_per_worker: q.perWorker, spent: 0, fee: q.fee, vat: q.vat, vat_rate: q.vat_rate };
+      params.slots = { max: q.workers, used: 0, submissions: 0 };
+      // Employers cannot set these; only the admin flow can.
+      params.admin_approval_status = "pending";
+      params.is_admin_created = false;
+      delete params.closed_at;
+      delete params.refunded_amount;
+    } else {
+      if (!(perWorker > 0) || !(workers > 0)) {
+        throw new AppError(400, "Amount per worker and workers needed are required.");
+      }
+      // Admin-created tasks are funded from the platform wallet; no fee.
+      params.reward = { ...params.reward, amount: pricing.round2(perWorker * workers), spent: 0 };
+    }
+
+    // Every campaign runs with a workflow built from its type's default.
+    // The current employer app sends only approval.mode; keep that choice.
+    const wfIn = { ...(params.approval?.mode && { review: params.approval.mode }), ...(params.workflow || {}) };
+    params.workflow = workflows.resolve(params.category, wfIn, { admin: !isAdvertiser });
+    // A closed review needs one review text per worker.
+    if (params.review_type === "Closed") {
+      const opts = Array.isArray(params.closed_review_options) ? params.closed_review_options.filter((o) => String(o || "").trim()) : [];
+      if (opts.length < workers) throw new AppError(400, `A closed review needs one review text per worker: ${workers} needed, ${opts.length} given.`);
+    }
+    // The review after Account Opening checks the worker's own verified name.
+    if (params.bundle_rule === "own_account" || params.bundle_rule === "own_email") {
+      params.workflow = { ...params.workflow, requirements: { ...(params.workflow.requirements || {}), kyc: true } };
+    }
+    if (isPolitical) {
+      // Each political task type has its own proof; polls ask their questions.
+      const t = politicalRules.typeOf(params.sub_category);
+      params.workflow = {
+        ...params.workflow,
+        proof: politicalRules.proofFor(params.sub_category, params.political),
+        review: t.review,
+        spot_pct: 0,
+        repeat: "once",
+        requirements: { ...(params.workflow.requirements || {}), kyc: true },
+      };
+    }
+    if (isFmcg) {
+      const ft = fmcgRules.typeOf(params.sub_category);
+      params.workflow = {
+        ...params.workflow,
+        proof: fmcgRules.proofFor(params.sub_category, params.fmcg),
+        review: ft.review,
+        spot_pct: ft.review === "Auto" ? 10 : 0,
+        repeat: ft.gps ? "multi" : "once",
+        requirements: { ...(params.workflow.requirements || {}), kyc: Boolean(ft.gps || ft.promo) },
+      };
+    }
+    if (isUgc) {
+      // The UGC job runs through its own steps (services/ugc.js), reviewed by the employer.
+      params.workflow = {
+        ...params.workflow,
+        steps: ugcRules.STEPS,
+        proof: [],
+        review: "Self",
+        spot_pct: 0,
+        repeat: "once",
+        time_limit_minutes: params.ugc.deliver_days * 1440,
+        requirements: { ...(params.workflow.requirements || {}), kyc: true },
+      };
+    }
+    // Bank account opening template (staff only): fixed workflow and settings.
+    if (!isAdvertiser && (params.template === bankTemplate.KEY || (params.bank && params.bank.template === bankTemplate.KEY))) {
+      try { params.bank = bankTemplate.clean(params.bank || {}); } catch (m) { throw new AppError(400, String(m)); }
+      // Each entry earns per milestone; the budget allows for the most one entry can earn.
+      const most = bankTemplate.maxPerEntry(params.bank);
+      params.reward = { ...params.reward, amount_per_worker: most, amount: pricing.round2(most * Number(params.slots && params.slots.max || 0)), spent: 0 };
+      params.workflow = { ...params.workflow, ...bankTemplate.workflow() };
+      params.task_site = params.bank.link;
+    } else if (isAccount) {
+      params.workflow = { ...params.workflow, ...bankTemplate.workflow() };
+      params.task_site = params.bank.link;
+    } else {
+      delete params.bank;
+    }
+    delete params.template;
+    // Employers may ask for exceptions; an admin decides.
+    const special = workflows.isSpecial(params.category);
+    params.exceptions = isAdvertiser
+      ? {
+        repeat: !special && params.request_repeat === true ? "pending" : "none",
+        reuse: !special && params.request_reuse === true ? "pending" : "none",
+      }
+      : { repeat: params.workflow.repeat === "multi" ? "approved" : "none", reuse: params.allow_reuse === true ? "approved" : "none" };
+    delete params.request_repeat;
+    delete params.request_reuse;
+    delete params.allow_reuse;
+    params.approval = { ...(params.approval || {}), mode: params.workflow.review };
+    params.audience = params.audience === "favourites" ? "favourites" : "all";
+    // Start/end dates and daily limit (optional).
+    params.schedule = pacing.clean(params.schedule, params.slots && params.slots.max);
+    if (!params.schedule) delete params.schedule;
+    delete params.pace;
+    // Screening questions: answers are kept apart from what workers see.
+    const scr = screening.prepare(params.screening);
+    delete params.screening_key;
+    if (scr) Object.assign(params, scr);
+    else delete params.screening;
+    if (Array.isArray(params.countries)) {
+      params.countries = [...new Set(params.countries.map((c) => String(c).trim()).filter(Boolean))].slice(0, 60);
+    }
+
+    let doc;
+
+    if (isAdvertiser) {
+      // UGC: what creators may be paid back for buying the product is held too.
+      const total = pricing.round2(params.reward.amount + ugcHold);
+      const session = await mongoose.startSession();
+      try {
+        await session.withTransaction(async () => {
+          // Debit only if the balance covers it, in one step, so two campaigns
+          // posted at the same moment can't both spend the same money.
+          const debited = await walletModel.findOneAndUpdate(
+            { advertiser_id: params.advertiser_id, balance: { $gte: total } },
+            { $inc: { balance: -total } },
+            { session, new: true },
+          );
+          if (!debited) {
+            throw new AppError(400, "Insufficient funds, please fund your wallet.");
+          }
+
+          [doc] = await this.model.create([params], { session });
+          if (dataItems) await dataWork.saveItems(doc, dataItems.items, dataItems.tests, session);
+
+          const adminWallet = await walletModel.findOne({ account: "Admin" }).session(session);
+          if (!adminWallet) throw new AppError(500, "Admin wallet not found.");
+          await walletModel.findByIdAndUpdate(
+            adminWallet._id,
+            { $inc: { balance: total } },
+            { session },
+          );
+
+          await transactionModel.create(
+            [
+              {
+                reference: `TASK-${doc._id}-${Date.now()}`,
+                amount: total,
+                currency: params.reward.currency || "NGN",
+                status: "success",
+                type: "Debit",
+                description: `Task creation: ${doc.title}`,
+                advertiser_id: params.advertiser_id,
+                is_task: true,
+                task_id: doc._id,
+              },
+              {
+                reference: `ADMIN-TASK-${doc._id}-${Date.now()}`,
+                amount: total,
+                currency: params.reward.currency || "NGN",
+                status: "success",
+                type: "Credit",
+                description: `Task creation revenue: ${doc.title}`,
+                is_task: true,
+                task_id: doc._id,
+              },
+            ],
+            { session, ordered: true },
+          );
+        });
+      } catch (err) {
+        if (err instanceof AppError) throw err;
+        logger.error(err);
+        throw new AppError(500, "Failed to process wallet transactions.");
+      } finally {
+        await session.endSession();
+      }
+    } else {
+      doc = await this.model.create(params);
+      if (!doc) throw new AppError(500, "Internal server error.");
+      if (dataItems) {
+        try {
+          await dataWork.saveItems(doc, dataItems.items, dataItems.tests);
+        } catch (err) {
+          await this.model.deleteOne({ _id: doc._id });
+          throw err;
+        }
+      }
+    }
+
+    // Notify admins about new task requiring approval if advertiser is creating the task
+    if (isAdvertiser) {
+      this._notifyAdminsTaskCreated(doc);
+      if (req) {
+        trailService.create(req, "Campaign", "CREATE", {
+          task_id: doc._id,
+          task_title: doc.title,
+        });
+      }
+    }
+
+    if (currentUser.type?.toLowerCase() === "admin") {
+      this._notifyActiveUsers(doc);
+    }
+
+    return doc;
+  });
+
+  _resolveTaskLinkReferrer = async (referrerId, workerId) => {
+    if (!referrerId || !mongoose.isValidObjectId(referrerId)) return null;
+    if (String(referrerId) === String(workerId)) return null;
+
+    const referrer = await userModel
+      .findOne({ _id: referrerId, is_deleted: { $ne: true } })
+      .select("_id");
+    return referrer ? referrer._id : null;
+  };
+
+  /**
+   * Bundles done in order: a later step opens once the worker has sent the
+   * step before it. After Account Opening, a closed review opens only when
+   * the provider has confirmed an account in the worker's own verified name.
+   */
+  _checkBundleStep = async (task, user) => {
+    if (!task.bundle_id || !task.bundle_rule || !(task.bundle_step > 0)) return;
+    const prev = await this.model.findOne({ bundle_id: task.bundle_id, bundle_step: task.bundle_step - 1 }).select("_id title bank").lean();
+    if (!prev) return;
+    const step = `This is step ${task.bundle_step + 1} of a bundle. `;
+    if (task.bundle_rule === "own_account") {
+      const proofs = await taskProofModel.find({ task_id: prev._id, user_id: user._id, approval_status: "approved" }).select("src").lean();
+      const me = bankTemplate.normName([user.first_name, user.last_name].filter(Boolean).join(" "));
+      const mine = me && proofs.some((p) => {
+        const theirs = bankTemplate.normName(p.src && p.src.customer_name).split(" ");
+        return me.split(" ").every((t) => theirs.includes(t));
+      });
+      if (!mine) throw new AppError(403, `${step}It's for customers of ${(prev.bank && prev.bank.bank_name) || "the provider"}: open your own account in “${prev.title}”, in your own name. Once the provider confirms it, this review opens.`);
+      return;
+    }
+    if (task.bundle_rule === "own_email") {
+      const mine = String(user.email || "").trim().toLowerCase();
+      const proofs = await taskProofModel.find({ task_id: prev._id, user_id: user._id, approval_status: "approved" }).select("src").lean();
+      const ok = mine && proofs.some((p) => Object.values(p.src || {}).some((v) => typeof v === "string" && v.trim().toLowerCase() === mine));
+      if (!ok) throw new AppError(403, `${step}It's for people who joined: sign up in “${prev.title}” with your own email (the one on your DailyHustle account). Once the employer approves your sign-up, this review opens.`);
+      return;
+    }
+    const sent = await taskProofModel.exists({ task_id: prev._id, user_id: user._id, submission_progress: "UPLOADED_PROOF", approval_status: { $in: ["pending", "approved"] } });
+    if (!sent) throw new AppError(403, `${step}Finish “${prev.title}” first.`);
+  };
+
+  start = asyncLibWrapper(async (params) => {
+    const { task_id, user_id, src } = params;
+
+    const user = await userModel.findById(user_id);
+    if (!user) throw new AppError(404, "Account not found.");
+
+    const task = await this.model.findById(task_id);
+    if (!task || task.is_archived) throw new AppError(404, "Sorry, this task is not available.");
+    if (task.admin_approval_status !== "approved") {
+      throw new AppError(403, "This task is not yet approved.");
+    }
+    if (task.status === false || task.closed_at || task.completion_status === "Completed") {
+      throw new AppError(400, "This task is not open right now.");
+    }
+    if (dataWork.isData(task)) throw new AppError(400, "This task is done item by item in the app's work player. Open it from the task page.");
+    if (task.creative && task.creative.template === creativeRules.KEY) throw new AppError(400, "Send your entry from the brief's page.");
+    if (task.ugc && task.ugc.template === ugcRules.KEY) throw new AppError(400, "Apply from the campaign's page. UGC creators are hired by the employer.");
+    if (politicalRules.isPolitical(task.category)) {
+      if (!(user.political_consent && user.political_consent.on)) throw new AppError(403, "Turn on political jobs in Settings first. Nobody else sees that you did.");
+      const w = politicalRules.windowState(task.political && task.political.election && task.political.election.date);
+      if (!w.ok) throw new AppError(400, w.reason);
+    }
+
+    pacing.assertRunning(task);
+    await this._checkBundleStep(task, user);
+    const wf = task.workflow || workflows.defaultFor(task.category);
+    await this._checkRequirements(task, wf, user);
+
+    // Repeatable tasks (from the workflow; legacy: special tasks and App
+    // Download) can be done more than once by the same worker, each attempt
+    // its own taskProof, but only one open attempt at a time, so a single
+    // worker can't grab every slot.
+    const isMultiSubmitTask = workflows.isSpecial(task.category) ||
+      (task.exceptions && task.exceptions.repeat === "approved") ||
+      Boolean(task.bank && task.bank.template === bankTemplate.KEY);
+
+    let taskProof = await taskProofModel
+      .findOne({ task_id, user_id })
+      .sort({ createdAt: -1 });
+
+    // Bank account opening: entries already sent wait for the bank's report,
+    // which can take days, so they don't block the next customer. Only an
+    // entry not yet sent counts as open, and at most 50 may wait at once.
+    const isBank = task.bank && task.bank.template === bankTemplate.KEY;
+    const hasOpenAttempt = isBank
+      ? Boolean(await taskProofModel.findOne({ task_id, user_id, submission_progress: "STARTED", approval_status: { $in: ["pending", "resubmit"] } }).select("_id"))
+      : taskProof && ["pending", "resubmit"].includes(taskProof.approval_status);
+    if (isBank && !hasOpenAttempt) {
+      const waiting = await taskProofModel.countDocuments({ task_id, user_id, submission_progress: "UPLOADED_PROOF", approval_status: "pending" });
+      if (waiting >= BANK_MAX_WAITING) throw new AppError(400, `You have ${BANK_MAX_WAITING} entries waiting for the bank to confirm. Send more once some are confirmed.`);
+    }
+    if (isBank && hasOpenAttempt) {
+      taskProof = await taskProofModel.findOne({ task_id, user_id, submission_progress: "STARTED", approval_status: { $in: ["pending", "resubmit"] } }).sort({ createdAt: -1 });
+    }
+
+    const needsNewSlot = isMultiSubmitTask ? !hasOpenAttempt : !taskProof;
+
+    if (needsNewSlot) {
+      // One of today's places first (if the employer set a daily limit).
+      const releasePlace = await pacing.takePlace(this.model, task);
+      // Claim a slot in one step so the campaign can never go over its max.
+      const claimed = await this.model.findOneAndUpdate(
+        { _id: task_id, $expr: { $lt: ["$slots.used", "$slots.max"] } },
+        { $inc: { "slots.used": 1 } },
+        { new: true },
+      );
+      if (!claimed) {
+        await releasePlace();
+        throw new AppError(400, "Sorry, the slot for this task is filled up, please try another.");
+      }
+      if (claimed.slots.used >= claimed.slots.max) {
+        await this.model.findByIdAndUpdate(task_id, { completion_status: "Completed" });
+      }
+
+      // Only special tasks can be shared as a referral link. Bad, self or
+      // unknown referrers are ignored so they never block a submission.
+      const referred_by = task.category?.toLowerCase().includes("special")
+        ? await this._resolveTaskLinkReferrer(params.referred_by, user_id)
+        : null;
+
+      try {
+        const limit = Number(wf.time_limit_minutes) || 0;
+        taskProof = await taskProofModel.create({
+          task_id,
+          user_id,
+          ...(limit > 0 && { expires_at: new Date(Date.now() + limit * 60000) }),
+          ...(referred_by && { referred_by }),
+        });
+      } catch (err) {
+        await this.model.findByIdAndUpdate(task_id, { $inc: { "slots.used": -1 } });
+        throw err;
+      }
+      this._notifyAdvertiserTaskStarted(task, taskProof, user);
+    } else if (taskProof.approval_status !== "pending" && taskProof.approval_status !== "resubmit") {
+      throw new AppError(400, "You have already done this task.");
+    }
+
+    // Proof sent with the start call is a real submission: it goes through
+    // the same checks as any submission (workflow fields, one-use details,
+    // time limit) and is marked as sent, so it reaches review and payment.
+    if (src && taskProof.submission_progress === "STARTED") {
+      taskProof = await taskProofService.update({
+        id: taskProof._id,
+        src,
+        ...(typeof params?.account_number !== "undefined" && { account_number: params.account_number }),
+        ...(typeof params?.account_name !== "undefined" && { account_name: params.account_name }),
+        ...(typeof params?.amount_deposited !== "undefined" && { amount_deposited: params.amount_deposited }),
+        user: { _id: user_id, type: "User" },
+      });
+    }
+
+    // Closed reviews: each worker gets the option matching their place in line.
+    let closed_review_option;
+    if (task.review_type === "Closed" && task.closed_review_options?.length) {
+      const index = await taskProofModel.countDocuments({
+        task_id,
+        createdAt: { $lt: taskProof.createdAt },
+      });
+      closed_review_option = task.closed_review_options[index];
+    }
+
+    const out = taskProof.toObject ? taskProof.toObject() : taskProof;
+    return { ...out, ...(closed_review_option && { closed_review_option }) };
+  });
+
+  /**
+   * What a worker needs before starting: the task open to their country, a
+   * verified ID where the workflow asks for one, and a minimum approval rate.
+   */
+  _checkRequirements = async (task, wf, user) => {
+    if (task.advertiser_id) await trust.assertCanWork(task, user._id);
+    await screening.assertPassed(task, user._id);
+    if (!workflows.openToCountry(task, user.country)) {
+      throw new AppError(403, "This task isn't open in your country.");
+    }
+    const req = wf.requirements || {};
+    if (req.kyc && !(user.kyc && (user.kyc.is_approved || user.kyc.status === "approved"))) {
+      throw new AppError(403, "Verify your ID before starting this task.");
+    }
+    const minRate = Number(req.min_approval_rate) || 0;
+    if (minRate > 0) {
+      const [row] = await taskProofModel.aggregate([
+        { $match: { user_id: new mongoose.Types.ObjectId(String(user._id)), approval_status: { $in: ["approved", "rejected"] } } },
+        { $group: { _id: null, done: { $sum: 1 }, ok: { $sum: { $cond: [{ $eq: ["$approval_status", "approved"] }, 1, 0] } } } },
+      ]);
+      // New workers get a chance: the rule applies after 5 reviewed tasks.
+      if (row && row.done >= 5 && (row.ok / row.done) * 100 < minRate) {
+        throw new AppError(403, `This task needs an approval rate of ${minRate}% or more.`);
+      }
+    }
+    if (req.qualification) {
+      const passed = Array.isArray(user.qualifications) && user.qualifications.includes(task.category);
+      if (!passed) throw new AppError(403, "Pass the qualification test for this work type first.");
+    }
+  };
+
+  /**
+   * Starts whose time ran out free their slot for other workers. Runs on a
+   * schedule. A slot is only given back once: the status change is atomic.
+   */
+  releaseExpiredStarts = asyncLibWrapper(async () => {
+    const stale = await taskProofModel
+      .find({ submission_progress: "STARTED", approval_status: { $in: ["pending", "resubmit"] }, expires_at: { $ne: null, $lte: new Date() } })
+      .select("_id task_id")
+      .limit(2000);
+    let released = 0;
+    for (const p of stale) {
+      const claimed = await taskProofModel.findOneAndUpdate(
+        { _id: p._id, submission_progress: "STARTED", approval_status: { $in: ["pending", "resubmit"] } },
+        { $set: { approval_status: "expired" } },
+      );
+      if (!claimed) continue;
+      await this.model.findOneAndUpdate(
+        { _id: p.task_id, "slots.used": { $gt: 0 } },
+        { $inc: { "slots.used": -1 }, $set: { completion_status: "Active" } },
+      );
+      released++;
+    }
+    return { released };
+  });
+
+  /**
+   * Automatic review: submissions on campaigns whose workflow review is
+   * "Auto" are approved soon after they arrive, except a fixed share kept for
+   * the employer to spot-check. Runs on a schedule.
+   */
+  autoReview = asyncLibWrapper(async ({ minAgeMinutes = 10 } = {}) => {
+    const tasks = await this.model
+      .find({ is_archived: false, admin_approval_status: "approved", "workflow.review": "Auto" })
+      .select("_id workflow");
+    const cutoff = new Date(Date.now() - minAgeMinutes * 60000);
+    let approved = 0;
+    let spot = 0;
+    const failed = [];
+    for (const task of tasks) {
+      const proofs = await taskProofModel.find({
+        task_id: task._id,
+        approval_status: "pending",
+        submission_progress: "UPLOADED_PROOF",
+        spot_check: { $ne: true },
+        review_lock: null,
+        $or: [{ date_submitted: { $lte: cutoff } }, { date_submitted: null, updatedAt: { $lte: cutoff } }],
+      });
+      for (const proof of proofs) {
+        if (workflows.isSpotChecked(proof._id, task.workflow.spot_pct)) {
+          await taskProofModel.updateOne({ _id: proof._id }, { $set: { spot_check: true } });
+          spot++;
+          continue;
+        }
+        const others = await taskProofModel.find({ task_id: task._id, submission_progress: "UPLOADED_PROOF", approval_status: { $in: ["approved", "pending", "resubmit"] } }).select("_id user_id src").lean();
+        const imgFlags = await proofChecks.imageFlags([proof, ...others.filter((o) => String(o._id) !== String(proof._id))]);
+        const aiFlag = proof.ai_check && proof.ai_check.seen === false && proof.ai_check.note;
+        if ((imgFlags.get(String(proof._id)) || []).length || aiFlag || (proof.ai_check && proof.ai_check.status === "queued")) {
+          await taskProofModel.updateOne({ _id: proof._id }, { $set: { spot_check: true } });
+          spot++;
+          continue;
+        }
+        if (workflows.missingProof(task.workflow, proof.src).length) {
+          await taskProofModel.updateOne({ _id: proof._id }, { $set: { spot_check: true } });
+          spot++;
+          continue;
+        }
+        try {
+          await taskProofService.update({ id: proof._id, approval_status: "approved", user: { type: "system" } });
+          approved++;
+        } catch (err) {
+          logger.error(err);
+          failed.push(proof._id);
+        }
+      }
+    }
+    return { approved, spot_checked: spot, failed };
+  });
+
+  /**
+   * Employer approvals inbox: every campaign with work waiting, oldest first,
+   * split into clean submissions and flagged ones (with reasons).
+   */
+  pendingSummary = asyncLibWrapper(async ({ advertiser_id, task_id = null, include_items = false }) => {
+    const owned = await this.model
+      .find({ advertiser_id, is_archived: false, ...(task_id && { _id: task_id }) })
+      .select("_id title category reward.amount_per_worker workflow approval political.poll")
+      .lean();
+    if (!owned.length) return [];
+    const platformDays = await trust.deadlineDays();
+    const ids = owned.map((t) => t._id);
+    const pending = await taskProofModel
+      .find({ task_id: { $in: ids }, approval_status: "pending", submission_progress: "UPLOADED_PROOF", review_lock: null })
+      .select("_id task_id user_id src account_number date_submitted createdAt spot_check ai_check")
+      .sort({ date_submitted: 1 })
+      .lean();
+    if (!pending.length) return [];
+    const withWork = [...new Set(pending.map((p) => String(p.task_id)))];
+    // Compare against everything already sent on the same campaigns.
+    const others = await taskProofModel
+      .find({ task_id: { $in: withWork }, submission_progress: "UPLOADED_PROOF", approval_status: { $in: ["approved", "pending", "resubmit"] } })
+      .select("_id task_id user_id src account_number")
+      .lean();
+    const out = [];
+    for (const t of owned.filter((x) => withWork.includes(String(x._id)))) {
+      const mine = pending.filter((p) => String(p.task_id) === String(t._id));
+      const pool = [...mine, ...others.filter((o) => String(o.task_id) === String(t._id) && !mine.some((m) => String(m._id) === String(o._id)))];
+      const flags = flagSubmissions(pool);
+      // Same or look-alike screenshots, and the AI username check.
+      const imgFlags = await proofChecks.imageFlags(pool);
+      const ratings = await require("./ratings").workerAverages(mine.map((p) => p.user_id));
+      const items = mine.map((p) => {
+        const f = [...(flags.get(String(p._id)) || []), ...(imgFlags.get(String(p._id)) || [])];
+        if (p.ai_check && p.ai_check.note && p.ai_check.seen === false) f.push(p.ai_check.note);
+        return { ...p, flags: [...new Set(f)], worker_rating: ratings.get(String(p.user_id)) || null };
+      });
+      const clean = items.filter((i) => !i.flags.length);
+      // Political jobs: area and distance only; poll answers never (totals only).
+      const shown = politicalRules.forEmployer(t, items);
+      out.push({
+        task_id: t._id,
+        title: t.title,
+        category: t.category,
+        amount_per_worker: t.reward && t.reward.amount_per_worker,
+        pending: items.length,
+        clean: clean.length,
+        flagged: items.length - clean.length,
+        oldest: items[0] && (items[0].date_submitted || items[0].createdAt),
+        // When the oldest waiting submission is approved automatically.
+        ...(t.workflow?.review !== "Platform" && items[0] && {
+          review_days: trust.deadlineFor(t, platformDays),
+          auto_approve_at: new Date(new Date(items[0].date_submitted || items[0].createdAt).getTime() + trust.deadlineFor(t, platformDays) * 86400000),
+        }),
+        ...(include_items && { items: shown }),
+      });
+    }
+    return out.sort((a, b) => new Date(a.oldest).getTime() - new Date(b.oldest).getTime());
+  });
+
+  /** Approve every clean submission of one campaign, in batches. Flagged ones stay waiting. */
+  approveClean = asyncLibWrapper(async ({ advertiser_id, task_id }, req = null) => {
+    const [summary] = await this.pendingSummary({ advertiser_id, task_id, include_items: true });
+    if (!summary || !summary.clean) throw new AppError(400, "There is no clean work waiting on this campaign.");
+    const ids = summary.items.filter((i) => !i.flags.length).map((i) => String(i._id));
+    let approved = 0;
+    let paid = 0;
+    for (let i = 0; i < ids.length; i += 200) {
+      const r = await taskProofService.bulkAdvertiserApprove({ task_proof_ids: ids.slice(i, i + 200), advertiser_id }, req);
+      approved += (r && r.approved_count) || 0;
+      paid += (r && r.total_paid) || 0;
+    }
+    return { approved, paid, flagged_left: summary.flagged };
+  });
+
+  /** Admin: approve or decline an employer's request for repeats or repeated details. */
+  decideException = asyncLibWrapper(async ({ id, kind, decision, admin }) => {
+    if (!["repeat", "reuse"].includes(kind)) throw new AppError(400, "Kind must be repeat or reuse.");
+    if (!["approved", "declined"].includes(decision)) throw new AppError(400, "Decision must be approved or declined.");
+    const task = await this.model.findById(id);
+    if (!task) throw new AppError(404, "Record not found.");
+    if (workflows.isSpecial(task.category)) throw new AppError(400, "Special Tasks already allow this.");
+    const set = { [`exceptions.${kind}`]: decision };
+    if (kind === "repeat") set["workflow.repeat"] = decision === "approved" ? "multi" : "once";
+    const updated = await this.model.findByIdAndUpdate(id, { $set: set }, { new: true });
+    // TODO: tell the employer once a notification template exists for this.
+    logger.info(`Exception ${kind} ${decision} on task ${id} by admin ${admin}`);
+    return updated;
+  });
+
+  resubmit = asyncLibWrapper(async (params) => {
+    const { task_id, user_id, src } = params;
+
+    if (!task_id || !user_id || !src) {
+      throw new AppError(400, "Please enter relevant parameters.");
+    }
+
+    // Check if user has a taskProof with resubmit status
+    const taskProof = await taskProofModel.findOne({
+      task_id,
+      user_id,
+      approval_status: "resubmit",
+    });
+
+    if (!taskProof) {
+      throw new AppError(404, "No resubmit task found for this user.");
+    }
+
+    // Update taskProof with new proof and reset status
+    const updated_proof = await taskProofModel.findByIdAndUpdate(
+      taskProof._id,
+      {
+        $set: {
+          src,
+          approval_status: "pending",
+          advertiser_approval_status: "pending",
+          submission_progress: "UPLOADED_PROOF",
+          date_submitted: new Date(),
+          advertiser_approval_date: null,
+        },
+      },
+      { new: true },
+    );
+
+    if (!updated_proof) {
+      throw new AppError(
+        500,
+        "Unable to resubmit task at this time, please try again later.",
+      );
+    }
+
+    // // Notify advertiser of resubmission
+    const task = await this.model.findById(task_id);
+    const user = await userModel.findById(user_id);
+    const advertiser = await advertiserModel.findById(task.advertiser_id);
+
+    if (advertiser && user && task) {
+      notificationService.notify(
+        "task_resubmitted",
+        {
+          email: advertiser.email,
+          advertiser_id: advertiser._id,
+          type: "SINGLE",
+        },
+        { email: true, inapp: true },
+        {
+          task_title: task.title,
+          user_name: `${user.first_name} ${user.last_name}`,
+          user_email: user.email,
+          reward_amount: task.reward.amount_per_worker || task.reward.amount,
+          advertiser_name: `${advertiser.first_name} ${advertiser.last_name}`,
+          frontend_url: process.env.FRONTEND_URL,
+          task_id: task._id,
+        },
+      );
+    }
+
+    return updated_proof;
+  });
+
+  getUserTasks = asyncLibWrapper(async (params) => {
+    const { user_id, type, pageNo = 1, limitNo = 10, search } = params;
+
+    let pipeline = [];
+
+    if (type === "available") {
+      pipeline = [
+        {
+          $match: {
+            status: true,
+            completion_status: "Active",
+            admin_approval_status: "approved",
+          },
+        },
+        {
+          $lookup: {
+            from: "taskproofs",
+            let: { taskId: "$_id" },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ["$task_id", "$$taskId"] },
+                      {
+                        $eq: [
+                          "$user_id",
+                          new mongoose.Types.ObjectId(`${user_id}`),
+                        ],
+                      },
+                    ],
+                  },
+                },
+              },
+            ],
+            as: "userProof",
+          },
+        },
+        {
+          $match: {
+            $or: [
+              { userProof: { $size: 0 } },
+              { category: "Bank App Download (Special)" },
+            ],
+          },
+        },
+      ];
+    } else if (type === "ongoing") {
+      pipeline = [
+        {
+          $lookup: {
+            from: "taskproofs",
+            let: { taskId: "$_id" },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ["$task_id", "$$taskId"] },
+                      {
+                        $eq: ["$user_id", new mongoose.Types.ObjectId(user_id)],
+                      },
+                      { $in: ["$approval_status", ["pending", "resubmit"]] },
+                    ],
+                  },
+                },
+              },
+            ],
+            as: "userProof",
+          },
+        },
+        {
+          $match: {
+            userProof: { $ne: [] },
+          },
+        },
+        {
+          $addFields: {
+            approval_status: {
+              $arrayElemAt: ["$userProof.approval_status", 0],
+            },
+            advertiser_rejection_reason: {
+              $arrayElemAt: ["$userProof.advertiser_rejection_reason", 0],
+            },
+            proof_id: { $arrayElemAt: ["$userProof._id", 0] },
+            appeal_status: { $arrayElemAt: ["$userProof.appeal.status", 0] },
+            bonus_total: { $arrayElemAt: ["$userProof.bonus_total", 0] },
+            auto_approved_overdue: { $arrayElemAt: ["$userProof.auto_approved_overdue", 0] },
+          },
+        },
+      ];
+    } else if (type === "completed") {
+      pipeline = [
+        {
+          $lookup: {
+            from: "taskproofs",
+            let: { taskId: "$_id" },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ["$task_id", "$$taskId"] },
+                      {
+                        $eq: ["$user_id", new mongoose.Types.ObjectId(user_id)],
+                      },
+                      { $in: ["$approval_status", ["approved", "rejected"]] },
+                    ],
+                  },
+                },
+              },
+            ],
+            as: "userProof",
+          },
+        },
+        {
+          $match: {
+            userProof: { $ne: [] },
+          },
+        },
+        {
+          $addFields: {
+            approval_status: {
+              $arrayElemAt: ["$userProof.approval_status", 0],
+            },
+            advertiser_rejection_reason: {
+              $arrayElemAt: ["$userProof.advertiser_rejection_reason", 0],
+            },
+            proof_id: { $arrayElemAt: ["$userProof._id", 0] },
+            appeal_status: { $arrayElemAt: ["$userProof.appeal.status", 0] },
+            bonus_total: { $arrayElemAt: ["$userProof.bonus_total", 0] },
+            auto_approved_overdue: { $arrayElemAt: ["$userProof.auto_approved_overdue", 0] },
+          },
+        },
+      ];
+    } else {
+      throw new AppError(
+        400,
+        "Invalid task type. Use: available, ongoing, or completed",
+      );
+    }
+
+    pipeline.push(
+      {
+        $sort: { createdAt: -1 },
+      },
+      {
+        $project: {
+          title: 1,
+          description: 1,
+          status: 1,
+          instructions: 1,
+          category: 1,
+          sub_category: 1,
+          review_type: 1,
+          "reward.currency": 1,
+          "reward.amount": 1,
+          // What one worker earns; the card showed the whole budget before.
+          "reward.amount_per_worker": 1,
+          "slots.max": 1,
+          "slots.used": 1,
+          task_site: 1,
+          createdAt: 1,
+          updatedAt: 1,
+          "approval.mode": 1,
+          proof_id: 1,
+          appeal_status: 1,
+          bonus_total: 1,
+          auto_approved_overdue: 1,
+          attachment: 1,
+          min_duration: 1,
+          complexity_rating: 1,
+          approval_status: 1,
+          advertiser_rejection_reason: 1,
+        },
+      },
+    );
+
+    if (search) {
+      const searchRegex = new RegExp(helpers.escapeRegex(search), "i");
+      pipeline.push({
+        $match: {
+          $or: [
+            { title: searchRegex },
+            { category: searchRegex },
+            { sub_category: searchRegex },
+          ],
+        },
+      });
+    }
+
+    const result = await this.model.aggregate([
+      ...pipeline,
+      ...helpers.buildPaginationStages(pageNo, limitNo),
+    ]);
+
+    return result[0];
+  });
+
+  // You can still override other methods as needed
+  _getProjectionFields(download) {
+    return {
+      date: download
+        ? {
+            $dateToString: {
+              date: "$createdAt",
+              format: "%d-%m-%Y %H:%M",
+            },
+          }
+        : "$createdAt",
+      title: 1,
+      description: 1,
+      status: 1,
+      category: 1,
+      reward: 1,
+      slots: 1,
+      task_site: 1,
+      review_type: 1,
+      completion_status: 1,
+      closed_review_options: 1,
+      attachment: 1,
+      min_duration: 1,
+      complexity_rating: 1,
+    };
+  }
+
+  update = asyncLibWrapper(async (params, selectFields = null, req = null) => {
+    require("../utils/cleanText").campaign(params);
+    const { error } = this.validation.update(params);
+    if (error) throw new AppError(400, error.details[0].message);
+
+    const existingTask = await this.model.findById(params.id);
+    if (!existingTask || existingTask.is_archived) throw new AppError(404, "Task not found.");
+
+    // An employer may only change their own campaign.
+    const user = params.user || {};
+    if (String(existingTask.advertiser_id) !== String(user._id)) {
+      throw new AppError(404, "Task not found.");
+    }
+    if (existingTask.closed_at) {
+      throw new AppError(400, "This campaign is closed and can no longer be changed.");
+    }
+
+    const set: Record<string, unknown> = {};
+    const same = (a, b) => String(a ?? "") === String(b ?? "");
+
+    // Price and task type are fixed once the campaign is paid for.
+    if (typeof params.reward?.amount_per_worker !== "undefined" &&
+        Number(params.reward.amount_per_worker) !== Number(existingTask.reward.amount_per_worker)) {
+      throw new AppError(400, "The amount per worker can't change after posting. Close this campaign and post a new one.");
+    }
+    if ((params.category && !same(params.category, existingTask.category)) ||
+        (params.sub_category && !same(params.sub_category, existingTask.sub_category))) {
+      throw new AppError(400, "The task type can't change after posting. Close this campaign and post a new one.");
+    }
+    if (params.approval?.mode && !same(params.approval.mode, existingTask.approval?.mode) &&
+        existingTask.admin_approval_status === "approved") {
+      throw new AppError(400, "The approval mode can't change once the campaign is live.");
+    }
+
+    // Plain settings the employer may change at any time.
+    if (typeof params.status === "boolean") set.status = params.status;
+    if (typeof params.approval?.num_days !== "undefined") set["approval.num_days"] = params.approval.num_days;
+    if (params.approval?.mode && existingTask.admin_approval_status !== "approved") set["approval.mode"] = params.approval.mode;
+    if (params.min_duration) set.min_duration = params.min_duration;
+    if (params.complexity_rating) set.complexity_rating = params.complexity_rating;
+    if (params.country) set.country = params.country;
+    if (Array.isArray(params.countries)) {
+      set.countries = [...new Set(params.countries.map((c) => String(c).trim()).filter(Boolean))].slice(0, 60);
+    }
+    // The workflow is fixed once the campaign is live, like the price.
+    if (params.workflow) {
+      if (existingTask.admin_approval_status === "approved") {
+        throw new AppError(400, "The workflow can't change once the campaign is live.");
+      }
+      set.workflow = workflows.resolve(existingTask.category, params.workflow, { exceptions: existingTask.exceptions || {} });
+      set["approval.mode"] = (set.workflow as { review?: unknown }).review;
+    }
+
+    // What workers read. Changing it on a live campaign sends it back for review.
+    const contentKeys = ["title", "description", "instructions", "task_site", "review_type"];
+    let contentChanged = false;
+    for (const k of contentKeys) {
+      if (typeof params[k] !== "undefined" && !same(params[k], existingTask[k])) { set[k] = params[k]; contentChanged = true; }
+    }
+    if (Array.isArray(params.attachment) && JSON.stringify(params.attachment) !== JSON.stringify(existingTask.attachment || [])) {
+      set.attachment = params.attachment; contentChanged = true;
+    }
+    if (Array.isArray(params.closed_review_options) &&
+        JSON.stringify(params.closed_review_options) !== JSON.stringify(existingTask.closed_review_options || [])) {
+      set.closed_review_options = params.closed_review_options; contentChanged = true;
+    }
+    if (contentChanged && existingTask.admin_approval_status === "approved") {
+      set.admin_approval_status = "pending";
+    }
+
+    // More workers: charge the extra rewards plus the platform fee, atomically.
+    const newMax = typeof params.slots?.max !== "undefined" ? Number(params.slots.max) : existingTask.slots.max;
+    if (newMax < existingTask.slots.max) {
+      throw new AppError(400, "You can't set fewer workers than already required.");
+    }
+    const extra = newMax - existingTask.slots.max;
+    if (extra > 0) {
+      const cost = pricing.extraSlotsCost(existingTask.reward.amount_per_worker, extra, existingTask.reward.vat_rate ?? 0);
+      const session = await mongoose.startSession();
+      try {
+        await session.withTransaction(async () => {
+          const debited = await walletModel.findOneAndUpdate(
+            { advertiser_id: existingTask.advertiser_id, balance: { $gte: cost } },
+            { $inc: { balance: -cost } },
+            { session },
+          );
+          if (!debited) throw new AppError(400, "Insufficient funds, please fund your wallet.");
+          const adminWallet = await walletModel.findOne({ account: "Admin" }).session(session);
+          if (!adminWallet) throw new AppError(500, "Admin wallet not found.");
+          await walletModel.findByIdAndUpdate(adminWallet._id, { $inc: { balance: cost } }, { session });
+          await transactionModel.create(
+            [{
+              reference: `TASK-SLOTS-${existingTask._id}-${Date.now()}`,
+              amount: cost,
+              currency: existingTask.reward.currency || "NGN",
+              status: "success",
+              type: "Debit",
+              description: `Added ${extra} workers: ${existingTask.title}`,
+              advertiser_id: existingTask.advertiser_id,
+              is_task: true,
+              task_id: existingTask._id,
+            }],
+            { session },
+          );
+          // Conditional on the old max so two requests can't both add slots.
+          const bumped = await this.model.findOneAndUpdate(
+            { _id: existingTask._id, "slots.max": existingTask.slots.max },
+            { $set: { "slots.max": newMax, completion_status: "Active" }, $inc: { "reward.amount": cost } },
+            { session },
+          );
+          if (!bumped) throw new AppError(409, "This campaign changed while you were editing. Reload and try again.");
+        });
+      } catch (err) {
+        if (err instanceof AppError) throw err;
+        logger.error(err);
+        throw new AppError(500, "Failed to add workers. You were not charged.");
+      } finally {
+        await session.endSession();
+      }
+    }
+
+    const update_query = this.model.findByIdAndUpdate(
+      params.id,
+      { $set: set },
+      { new: true },
+    );
+
+    if (selectFields) {
+      update_query.select(selectFields);
+    }
+
+    const updated = await update_query;
+    if (!updated) throw new AppError(500, "Internal server error.");
+
+    if (set.admin_approval_status === "pending") this._notifyAdminsTaskCreated(updated);
+
+    if (req) {
+      trailService.create(req, "Campaign", "UPDATE", {
+        task_id: updated._id,
+        task_title: updated.title,
+      });
+    }
+
+    return updated;
+  });
+
+  /**
+   * Employer closes a campaign and gets back the money for slots that will
+   * never be paid: slots nobody took, plus submissions that were rejected.
+   * Money for submissions still open (started, pending or resubmit) stays
+   * reserved so those workers can still be paid. The platform fee on the
+   * refunded slots is returned too. Runs once per campaign.
+   */
+  closeCampaign = asyncLibWrapper(async ({ id, advertiser_id, system = false }) => {
+    const task = await this.model.findById(id);
+    if (!task || task.is_archived || String(task.advertiser_id) !== String(advertiser_id)) {
+      throw new AppError(404, "Task not found.");
+    }
+    // A guaranteed brief promised workers a pick: it can't be closed with
+    // entries waiting and nobody chosen (the review deadline settles it).
+    if (!system && task.creative && task.creative.template === creativeRules.KEY && task.creative.guaranteed && !(task.slots.used > 0) && (task.creative.entries || 0) > 0) {
+      throw new AppError(400, "You promised to choose at least one entry. Choose one, or wait for the review deadline, when one fee is shared among everyone who entered.");
+    }
+    if (task.is_admin_created) throw new AppError(400, "This campaign was created by DailyHustle.");
+    if (task.closed_at) throw new AppError(400, "This campaign is already closed.");
+
+    const session = await mongoose.startSession();
+    let refund = 0;
+    try {
+      await session.withTransaction(async () => {
+        // Claim the close first so it can only ever happen once.
+        const claimed = await this.model.findOneAndUpdate(
+          { _id: id, closed_at: null },
+          { $set: { closed_at: new Date(), status: false, completion_status: "Completed" } },
+          { session, new: true },
+        );
+        if (!claimed) throw new AppError(400, "This campaign is already closed.");
+
+        // AI data work and creative briefs are paid per answer or per pick,
+        // not through proofs: what's paid is counted in slots.used.
+        const paidPerUse = (claimed.data && claimed.data.template === "data_work") || (claimed.creative && claimed.creative.template === "creative") || (claimed.ugc && claimed.ugc.template === ugcRules.KEY);
+        // Rejections under appeal keep their money until staff decide.
+        const paidOrOpen = paidPerUse ? (claimed.slots.used || 0) : await taskProofModel.countDocuments({
+          task_id: id,
+          $or: [
+            { approval_status: { $in: ["approved", "pending", "resubmit"] } },
+            { approval_status: "rejected", "appeal.status": "open" },
+          ],
+        }).session(session);
+        const slotsToRefund = Math.max(0, claimed.slots.max - paidOrOpen);
+        // Account Opening: entries already sent keep their money until the
+        // provider's last report (settleAccountOpening returns what's left).
+        if (claimed.bank && claimed.bank.by_employer) {
+          await this.model.updateOne({ _id: id }, { $set: { "bank.kept_entries": paidOrOpen } }, { session });
+        }
+        refund = pricing.extraSlotsCost(claimed.reward.amount_per_worker, slotsToRefund, claimed.reward.vat_rate ?? 0);
+        // Never return more than was charged and not yet refunded.
+        refund = Math.min(refund, pricing.round2((claimed.reward.amount || 0) - (claimed.refunded_amount || 0)));
+        if (refund <= 0) { refund = 0; return; }
+
+        const adminWallet = await walletModel.findOne({ account: "Admin" }).session(session);
+        if (!adminWallet || adminWallet.balance < refund) {
+          throw new AppError(500, "Refund could not be processed. Please contact support.");
+        }
+        await walletModel.findByIdAndUpdate(adminWallet._id, { $inc: { balance: -refund } }, { session });
+        await walletModel.findOneAndUpdate({ advertiser_id }, { $inc: { balance: refund } }, { session });
+        await this.model.findByIdAndUpdate(id, { $inc: { refunded_amount: refund } }, { session });
+        await transactionModel.create(
+          [{
+            reference: `TASK-REFUND-${id}-${Date.now()}`,
+            amount: refund,
+            currency: claimed.reward.currency || "NGN",
+            status: "success",
+            type: "Credit",
+            description: `Refund for ${slotsToRefund} unused slots: ${claimed.title}`,
+            advertiser_id,
+            is_task: true,
+            task_id: id,
+          }],
+          { session },
+        );
+      });
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      logger.error(err);
+      throw new AppError(500, "Could not close the campaign. Nothing was changed.");
+    } finally {
+      await session.endSession();
+    }
+    webhooks.emit(advertiser_id, "campaign.closed", { campaign_id: id, refunded: refund });
+    return { refunded: refund };
+  });
+
+  /**
+   * Account Opening campaigns: after closing, the money kept for sent
+   * entries waits for the provider's reports. The employer can settle once no
+   * entry is waiting; otherwise it settles itself 90 days after closing.
+   * Entries still unconfirmed then are closed as not confirmed, and the worker
+   * pay not used (with its fee and VAT) goes back to the employer.
+   */
+  settleAccountOpening = asyncLibWrapper(async ({ id, advertiser_id = null, system = false }) => {
+    const task = await this.model.findById(id);
+    if (!task || !task.bank || !task.bank.by_employer || (!system && String(task.advertiser_id) !== String(advertiser_id))) throw new AppError(404, "Task not found.");
+    if (!task.closed_at) throw new AppError(400, "Close the campaign first.");
+    if (task.bank.settled_at) throw new AppError(400, "This campaign is already settled.");
+    const waiting = await taskProofModel.countDocuments({ task_id: id, submission_progress: "UPLOADED_PROOF", approval_status: "pending" });
+    const due = Date.now() - new Date(task.closed_at).getTime() >= SETTLE_DAYS * 86400000;
+    if (!system && waiting > 0 && !due) {
+      throw new AppError(400, `${waiting} ${waiting === 1 ? "entry is" : "entries are"} still waiting for your report. Upload the report first, or wait until ${SETTLE_DAYS} days after closing.`);
+    }
+    if (system && !due) return { refunded: 0, skipped: true };
+    const session = await mongoose.startSession();
+    let refund = 0;
+    try {
+      await session.withTransaction(async () => {
+        const claimed = await this.model.findOneAndUpdate({ _id: id, "bank.settled_at": null }, { $set: { "bank.settled_at": new Date() } }, { session, new: true });
+        if (!claimed) throw new AppError(400, "This campaign is already settled.");
+        await taskProofModel.updateMany(
+          { task_id: id, submission_progress: "UPLOADED_PROOF", approval_status: "pending" },
+          { $set: { approval_status: "rejected", rejection_reason: "The provider's report never confirmed this account." } },
+          { session },
+        );
+        const kept = Number(claimed.bank.kept_entries) || 0;
+        const left = pricing.round2(kept * (claimed.reward.amount_per_worker || 0) - (claimed.reward.spent || 0));
+        refund = left > 0 ? pricing.extraSlotsCost(left, 1, claimed.reward.vat_rate ?? 0) : 0;
+        refund = Math.min(refund, pricing.round2((claimed.reward.amount || 0) - (claimed.refunded_amount || 0)));
+        if (refund <= 0) { refund = 0; return; }
+        const adminWallet = await walletModel.findOne({ account: "Admin" }).session(session);
+        if (!adminWallet || adminWallet.balance < refund) throw new AppError(500, "Refund could not be processed. Please contact support.");
+        await walletModel.findByIdAndUpdate(adminWallet._id, { $inc: { balance: -refund } }, { session });
+        await walletModel.findOneAndUpdate({ advertiser_id: claimed.advertiser_id }, { $inc: { balance: refund } }, { session });
+        await this.model.findByIdAndUpdate(id, { $inc: { refunded_amount: refund } }, { session });
+        await transactionModel.create([{
+          reference: `TASK-SETTLE-${id}-${Date.now()}`, amount: refund, currency: claimed.reward.currency || "NGN", status: "success", type: "Credit",
+          description: `Unused account opening pay returned: ${claimed.title}`, advertiser_id: claimed.advertiser_id, is_task: true, task_id: id,
+        }], { session });
+      });
+    } finally {
+      await session.endSession();
+    }
+    return { refunded: refund };
+  });
+
+  /** Nightly: settle closed Account Opening campaigns 90 days after closing. */
+  settleDueAccountOpening = asyncLibWrapper(async () => {
+    const cutoff = new Date(Date.now() - SETTLE_DAYS * 86400000);
+    const due = await this.model.find({ "bank.by_employer": true, "bank.settled_at": null, closed_at: { $ne: null, $lte: cutoff } }).select("_id").lean();
+    let settled = 0;
+    for (const t of due) {
+      try { const r = await this.settleAccountOpening({ id: t._id, system: true }); if (!r.skipped) settled++; } catch (err) { logger.error(err); }
+    }
+    return { settled };
+  });
+
+  adminUpdate = asyncLibWrapper(async (params, selectFields = null) => {
+    require("../utils/cleanText").campaign(params);
+    const { error } = this.validation.update(params);
+    if (error) throw new AppError(400, error.details[0].message);
+
+    const doc = await this.model.findById(params.id);
+    if (!doc) throw new AppError(404, "Record not found.");
+
+    const update_query = this.model.findByIdAndUpdate(
+      params.id,
+      { $set: params },
+      { new: true },
+    );
+
+    // Apply select fields if provided
+    if (selectFields) {
+      update_query.select(selectFields);
+    }
+
+    const updated = await update_query;
+
+    if (!updated) throw new AppError(500, "Internal server error.");
+
+    return updated;
+  });
+
+  stats = asyncLibWrapper(async (params) => {
+    const { advertiser_id } = params;
+
+    const pipeline = [
+      {
+        $match: {
+          status: true,
+          ...(advertiser_id && { advertiser_id }),
+        },
+      },
+      {
+        $group: {
+          _id: "$completion_status",
+          count: { $sum: 1 },
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          active_tasks: {
+            $sum: {
+              $cond: [{ $eq: ["$_id", "Active"] }, "$count", 0],
+            },
+          },
+          completed_tasks: {
+            $sum: {
+              $cond: [{ $eq: ["$_id", "Completed"] }, "$count", 0],
+            },
+          },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          active_tasks: 1,
+          completed_tasks: 1,
+        },
+      },
+    ];
+
+    const result = await this.model.aggregate(pipeline);
+
+    return (
+      result[0] || {
+        active_tasks: 0,
+        completed_tasks: 0,
+      }
+    );
+  });
+
+  userStats = asyncLibWrapper(async (params) => {
+    const { user_id } = params;
+
+    const pipeline = [
+      {
+        $facet: {
+          available: [
+            {
+              $match: {
+                status: true,
+                completion_status: "Active",
+                admin_approval_status: "approved",
+              },
+            },
+            {
+              $lookup: {
+                from: "taskproofs",
+                let: { taskId: "$_id" },
+                pipeline: [
+                  {
+                    $match: {
+                      $expr: {
+                        $and: [
+                          { $eq: ["$task_id", "$$taskId"] },
+                          {
+                            $eq: [
+                              "$user_id",
+                              new mongoose.Types.ObjectId(`${user_id}`),
+                            ],
+                          },
+                        ],
+                      },
+                    },
+                  },
+                ],
+                as: "userProof",
+              },
+            },
+            { $match: { userProof: { $size: 0 } } },
+            { $count: "count" },
+          ],
+          pending: [
+            {
+              $lookup: {
+                from: "taskproofs",
+                let: { taskId: "$_id" },
+                pipeline: [
+                  {
+                    $match: {
+                      $expr: {
+                        $and: [
+                          { $eq: ["$task_id", "$$taskId"] },
+                          {
+                            $eq: [
+                              "$user_id",
+                              new mongoose.Types.ObjectId(user_id),
+                            ],
+                          },
+                          {
+                            $in: ["$approval_status", ["pending", "resubmit"]],
+                          },
+                        ],
+                      },
+                    },
+                  },
+                ],
+                as: "userProof",
+              },
+            },
+            { $match: { userProof: { $ne: [] } } },
+            { $count: "count" },
+          ],
+          completed: [
+            {
+              $lookup: {
+                from: "taskproofs",
+                let: { taskId: "$_id" },
+                pipeline: [
+                  {
+                    $match: {
+                      $expr: {
+                        $and: [
+                          { $eq: ["$task_id", "$$taskId"] },
+                          {
+                            $eq: [
+                              "$user_id",
+                              new mongoose.Types.ObjectId(user_id),
+                            ],
+                          },
+                          {
+                            $in: ["$approval_status", ["approved", "rejected"]],
+                          },
+                        ],
+                      },
+                    },
+                  },
+                ],
+                as: "userProof",
+              },
+            },
+            { $match: { userProof: { $ne: [] } } },
+            { $count: "count" },
+          ],
+        },
+      },
+      {
+        $project: {
+          available_jobs: {
+            $ifNull: [{ $arrayElemAt: ["$available.count", 0] }, 0],
+          },
+          pending_jobs: {
+            $ifNull: [{ $arrayElemAt: ["$pending.count", 0] }, 0],
+          },
+          completed_jobs: {
+            $ifNull: [{ $arrayElemAt: ["$completed.count", 0] }, 0],
+          },
+        },
+      },
+    ];
+
+    const result = await this.model.aggregate(pipeline);
+
+    return (
+      result[0] || { available_jobs: 0, pending_jobs: 0, completed_jobs: 0 }
+    );
+  });
+
+  _buildSearchStage(searchTerm) {
+    const searchRegex = new RegExp(helpers.escapeRegex(searchTerm), "i");
+    return {
+      $match: {
+        $or: [
+          { name: searchRegex },
+          { email: searchRegex },
+          { role: searchRegex },
+        ],
+      },
+    };
+  }
+
+  getClosedReviewOption = asyncLibWrapper(async (params) => {
+    const { task_id, user_id } = params;
+
+    const task = await this.model.findById(task_id);
+    if (!task) throw new AppError(404, "Task not found.");
+
+    if (task.admin_approval_status !== "approved") {
+      throw new AppError(403, "This task is not yet approved.");
+    }
+
+    if (task.review_type !== "Closed") {
+      throw new AppError(400, "This task does not have closed review options.");
+    }
+
+    if (task.slots.used >= task.slots.max) {
+      throw new AppError(
+        400,
+        "Sorry, the slot for this task is filled up, please try another.",
+      );
+    }
+
+    const taskProof = await taskProofModel.findOne({ task_id, user_id });
+
+    let slotIndex;
+    if (taskProof) {
+      // User already has a taskProof, get their assigned slot
+      slotIndex = await taskProofModel.countDocuments({
+        task_id,
+        createdAt: { $lt: taskProof.createdAt },
+      });
+    } else {
+      // User doesn't have taskProof yet, show them what they would get
+      slotIndex = task.slots.used;
+    }
+
+    const closedReviewOption = task.closed_review_options[slotIndex];
+    if (!closedReviewOption) {
+      throw new AppError(
+        404,
+        "No closed review option available for your slot.",
+      );
+    }
+
+    return { closed_review_option: closedReviewOption };
+  });
+
+  /**
+   * A campaign went live: tell the workers it is for, in the app only (no
+   * email: one email per worker per campaign does not scale), and only those
+   * in its countries who were active in the last 30 days. Streamed in batches
+   * so a large worker base never sits in memory at once.
+   */
+  _notifyActiveUsers = wrapper(async (task) => {
+    const q: Record<string, unknown> = {
+      status: true,
+      is_deleted: false,
+      is_archived: false,
+      updatedAt: { $gte: new Date(Date.now() - 30 * 864e5) },
+    };
+    const countries = Array.isArray(task.countries) && task.countries.length ? task.countries : task.country ? [task.country] : [];
+    if (countries.length && !countries.includes("Global")) q.country = { $in: countries };
+    const cursor = userModel.find(q).select("_id email first_name last_name").lean().cursor({ batchSize: 500 });
+    for await (const user of cursor) {
+      await notificationService.notify(
+        "new_task_created",
+        {
+          email: user.email,
+          user_id: user._id,
+          type: "SINGLE",
+        },
+        { email: false, inapp: true },
+        {
+          task_title: task.title,
+          category: task.category,
+          reward_amount: task.reward.amount_per_worker || task.reward.amount,
+          task_description: task.description,
+          first_name: user.first_name,
+          last_name: user.last_name,
+        },
+      ).catch((e) => logger.error(e));
+    }
+  });
+
+  _notifyAdvertiserTaskStarted = wrapper(async (task, taskProof, user) => {
+    // Fetch advertiser details
+    const advertiser = await advertiserModel.findById(task.advertiser_id);
+
+    if (!advertiser) {
+      return; // Silently fail if advertiser not found
+    }
+
+    // Send email notification to advertiser
+    notificationService.notify(
+      "task_started",
+      {
+        email: advertiser.email,
+      },
+      { email: true },
+      {
+        task_title: task.title,
+        user_name: `${user.first_name} ${user.last_name}`,
+        user_email: user.email,
+        reward_amount: task.reward.amount_per_worker || task.reward.amount,
+        advertiser_name: `${advertiser.first_name} ${advertiser.last_name}`,
+        frontend_url: process.env.FRONTEND_URL,
+        task_id: task._id,
+        task_proof_id: taskProof._id,
+      },
+    );
+  });
+
+  _notifyAdminsTaskCreated = wrapper(async (task) => {
+    // Fetch advertiser details
+    const advertiser = await advertiserModel.findById(task.advertiser_id);
+
+    // Get all active admins
+    const admins = await adminModel.find({
+      status: true,
+      is_archived: false,
+    });
+
+    // Send email to each admin
+    admins.forEach((admin) => {
+      notificationService.notify(
+        "admin_task_approval",
+        {
+          email: admin.email,
+        },
+        { email: true },
+        {
+          task_title: task.title,
+          category: task.category,
+          task_description: task.description,
+          reward_amount: task.reward.amount_per_worker || task.reward.amount,
+          advertiser_name: `${advertiser.first_name} ${advertiser.last_name}`,
+        },
+      );
+    });
+  });
+
+  _notifyAdvertiserTaskRejected = wrapper(async (task, rejection_reason) => {
+    const advertiser = await advertiserModel.findById(task.advertiser_id);
+
+    if (!advertiser) {
+      return; // Silently fail if advertiser not found
+    }
+
+    notificationService.notify(
+      "task_rejected",
+      {
+        email: advertiser.email,
+      },
+      { email: true },
+      {
+        task_title: task.title,
+        category: task.category,
+        rejection_reason,
+        advertiser_name: `${advertiser.first_name} ${advertiser.last_name}`,
+      },
+    );
+  });
+
+  adminPendingTasks = asyncLibWrapper(async (params) => {
+    const { pageNo, limitNo, search } = params;
+
+    const query = {
+      is_archived: false,
+      admin_approval_status: "pending",
+    };
+
+    const pipeline: Array<Record<string, unknown>> = [
+      { $match: query },
+      {
+        $lookup: {
+          from: "advertisers",
+          localField: "advertiser_id",
+          foreignField: "_id",
+          as: "advertiser",
+        },
+      },
+      { $unwind: "$advertiser" },
+      { $sort: { createdAt: -1 } },
+      {
+        $project: {
+          title: 1,
+          description: 1,
+          category: 1,
+          sub_category: 1,
+          "reward.amount_per_worker": 1,
+          "reward.amount": 1,
+          "slots.max": 1,
+          task_site: 1,
+          createdAt: 1,
+          "advertiser.first_name": 1,
+          "advertiser.last_name": 1,
+          "advertiser.email": 1,
+        },
+      },
+    ];
+
+    if (search) {
+      const searchRegex = new RegExp(helpers.escapeRegex(search), "i");
+      pipeline.push({
+        $match: {
+          $or: [
+            { title: searchRegex },
+            { category: searchRegex },
+            { "advertiser.first_name": searchRegex },
+            { "advertiser.last_name": searchRegex },
+          ],
+        },
+      });
+    }
+
+    const result = await this.model.aggregate([
+      ...pipeline,
+      ...helpers.buildPaginationStages(pageNo, limitNo),
+    ]);
+
+    return result;
+  });
+
+  adminRead = asyncLibWrapper(async (params) => {
+    const { pageNo, limitNo, download, status, search, admin_approval_status } =
+      params;
+
+    const query = {
+      is_archived: false,
+    };
+
+    if (status === "true") {
+      query["status"] = true;
+    } else if (status === "false") {
+      query["status"] = false;
+    }
+
+    if (admin_approval_status) {
+      query["admin_approval_status"] = admin_approval_status;
+    }
+
+    const pipeline: Array<Record<string, unknown>> = [
+      {
+        $match: query,
+      },
+      {
+        $lookup: {
+          from: "advertisers",
+          localField: "advertiser_id",
+          foreignField: "_id",
+          as: "advertiser",
+        },
+      },
+      {
+        $unwind: "$advertiser",
+      },
+      {
+        $lookup: {
+          from: "taskproofs",
+          localField: "_id",
+          foreignField: "task_id",
+          as: "submissions",
+        },
+      },
+      {
+        $addFields: {
+          total_submissions: { $size: "$submissions" },
+        },
+      },
+      {
+        $sort: { createdAt: -1 },
+      },
+      {
+        $project: {
+          title: 1,
+          description: 1,
+          status: 1,
+          instructions: 1,
+          category: 1,
+          sub_category: 1,
+          review_type: 1,
+          "reward.currency": 1,
+          "reward.amount_per_worker": 1,
+          "reward.amount": 1,
+          "slots.max": 1,
+          "slots.used": 1,
+          task_site: 1,
+          createdAt: 1,
+          updatedAt: 1,
+          "approval.mode": 1,
+          attachment: 1,
+          min_duration: 1,
+          complexity_rating: 1,
+          "advertiser.first_name": 1,
+          "advertiser.last_name": 1,
+          "advertiser.email": 1,
+          total_submissions: 1,
+          admin_approval_status: 1,
+          admin_rejection_reason: 1,
+          is_admin_created: 1,
+          closed_at: 1,
+          completion_status: 1,
+        },
+      },
+    ];
+
+    if (search) {
+      const searchRegex = new RegExp(helpers.escapeRegex(search), "i");
+
+      pipeline.push({
+        $match: {
+          $or: [
+            { title: searchRegex },
+            { category: searchRegex },
+            { sub_category: searchRegex },
+            { "advertiser.first_name": searchRegex },
+            { "advertiser.last_name": searchRegex },
+          ],
+        },
+      });
+    }
+
+    if (download) return listToCsv(params, this.model, pipeline);
+
+    const result = await this.model.aggregate([
+      ...pipeline,
+      ...helpers.buildPaginationStages(pageNo, limitNo),
+    ]);
+
+    return result;
+  });
+
+  adminReadSingle = asyncLibWrapper(async ({ id }) => {
+    const pipeline = [
+      { $match: { _id: new mongoose.Types.ObjectId(id) } },
+      {
+        $lookup: {
+          from: "advertisers",
+          localField: "advertiser_id",
+          foreignField: "_id",
+          as: "advertiser",
+        },
+      },
+      { $unwind: { path: "$advertiser", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "taskproofs",
+          localField: "_id",
+          foreignField: "task_id",
+          as: "submissions",
+        },
+      },
+      {
+        $addFields: {
+          total_submissions: { $size: "$submissions" },
+        },
+      },
+      {
+        $project: {
+          title: 1,
+          description: 1,
+          status: 1,
+          instructions: 1,
+          category: 1,
+          sub_category: 1,
+          review_type: 1,
+          reward: 1,
+          slots: 1,
+          task_site: 1,
+          createdAt: 1,
+          updatedAt: 1,
+          approval: 1,
+          attachment: 1,
+          min_duration: 1,
+          complexity_rating: 1,
+          closed_review_options: 1,
+          "advertiser.first_name": 1,
+          "advertiser.last_name": 1,
+          "advertiser.email": 1,
+          "advertiser.business_name": 1,
+          total_submissions: 1,
+          admin_approval_status: 1,
+          admin_rejection_reason: 1,
+        },
+      },
+    ];
+
+    const result = await this.model.aggregate(pipeline);
+    if (!result || result.length === 0)
+      throw new AppError(404, "Record not found.");
+
+    return result[0];
+  });
+
+  adminDelete = asyncLibWrapper(async ({ id }) => {
+    const doc = await this.model.findById(id);
+    if (!doc) throw new AppError(404, "Record not found.");
+
+    const updated = await this.model.findByIdAndUpdate(
+      id,
+      { $set: { is_archived: true } },
+      { new: true },
+    );
+
+    if (!updated) throw new AppError(500, "Internal server error.");
+    return updated;
+  });
+
+  getTasksByCategory = asyncLibWrapper(async () => {
+    const pipeline = [
+      {
+        $match: {
+          status: true,
+          is_archived: false,
+        },
+      },
+      {
+        $lookup: {
+          from: "taskproofs",
+          localField: "_id",
+          foreignField: "task_id",
+          pipeline: [
+            {
+              $match: {
+                approval_status: "approved",
+              },
+            },
+          ],
+          as: "completedProofs",
+        },
+      },
+      {
+        $group: {
+          _id: "$category",
+          userCount: {
+            $sum: { $size: "$completedProofs" },
+          },
+        },
+      },
+    ];
+
+    const result = await this.model.aggregate(pipeline);
+
+    const categoryStats = {};
+    result.forEach((item) => {
+      const snakeCaseCategory = item._id.toLowerCase().replace(/\s+/g, "_");
+      categoryStats[snakeCaseCategory] = item.userCount;
+    });
+
+    return categoryStats;
+  });
+
+  adminTaskApproval = asyncLibWrapper(async (params) => {
+    const { id, admin_approval_status, admin_rejection_reason } = params;
+
+    if (!id || !admin_approval_status) {
+      throw new AppError(400, "Task ID and approval status are required.");
+    }
+
+    if (!["approved", "rejected"].includes(admin_approval_status)) {
+      throw new AppError(400, "Invalid approval status.");
+    }
+
+    if (admin_approval_status === "rejected" && !admin_rejection_reason) {
+      throw new AppError(400, "Rejection reason is required.");
+    }
+
+    const task = await this.model.findById(id);
+    if (!task) throw new AppError(404, "Task not found.");
+    if (task.admin_approval_status === admin_approval_status) {
+      throw new AppError(400, `This task is already ${admin_approval_status}.`);
+    }
+
+    // Political jobs go live only inside the legal campaign window.
+    if (admin_approval_status === "approved" && politicalRules.isPolitical(task.category)) {
+      const w = politicalRules.windowState(task.political && task.political.election && task.political.election.date);
+      if (!w.ok) throw new AppError(400, `${w.reason} Reject it instead, so the employer is refunded.`);
+    }
+
+    let updated;
+    if (admin_approval_status === "approved") {
+      updated = await this.model.findOneAndUpdate(
+        { _id: id, admin_approval_status: { $ne: "approved" }, closed_at: null },
+        { $set: { admin_approval_status: "approved", admin_rejection_reason: null } },
+        { new: true },
+      );
+      if (!updated) throw new AppError(400, "This task can't be approved now.");
+      // Creative briefs: entries open now, for the number of days the employer chose.
+      if (updated.creative && updated.creative.template === creativeRules.KEY && !updated.creative.deadline_at) {
+        const d = creativeRules.dates(updated.creative, new Date());
+        updated = await this.model.findByIdAndUpdate(id, { $set: { "creative.deadline_at": d.deadline_at, "creative.review_until": d.review_until } }, { new: true });
+      }
+      this._notifyActiveUsers(updated);
+      notificationModel.create({ advertiser_id: updated.advertiser_id, title: "Campaign approved", description: `“${updated.title}” is live. Workers can see it now.`, metadata: { task_id: String(updated._id) } }).catch((e) => logger.error(e));
+      webhooks.emit(updated.advertiser_id, "campaign.approved", { campaign_id: updated._id, title: updated.title });
+      return updated;
+    }
+
+    // Rejecting: the employer gets back everything not already paid out or
+    // refunded. Workers who are mid-task on a campaign that was live and is
+    // now being pulled keep their reserved money (see closeCampaign).
+    const session = await mongoose.startSession();
+    let refund = 0;
+    try {
+      await session.withTransaction(async () => {
+        updated = await this.model.findOneAndUpdate(
+          { _id: id, admin_approval_status: { $ne: "rejected" }, closed_at: null },
+          {
+            $set: {
+              admin_approval_status: "rejected",
+              admin_rejection_reason,
+              status: false,
+              closed_at: new Date(),
+              completion_status: "Completed",
+            },
+          },
+          { session, new: true },
+        );
+        if (!updated) throw new AppError(400, "This task was already rejected or closed.");
+        if (updated.is_admin_created) return;
+
+        // AI data tasks and creative briefs pay per answer or pick: count what was paid.
+        const isUgcTask = updated.ugc && updated.ugc.template === ugcRules.KEY;
+        const perUse = (updated.data && updated.data.template === "data_work") || (updated.creative && updated.creative.template === "creative") || isUgcTask;
+        const open = perUse ? (updated.slots.used || 0) : await taskProofModel.countDocuments({
+          task_id: id,
+          approval_status: { $in: ["approved", "pending", "resubmit"] },
+        }).session(session);
+        const slotsToRefund = Math.max(0, updated.slots.max - open);
+        refund = Math.min(
+          pricing.extraSlotsCost(updated.reward.amount_per_worker, slotsToRefund, updated.reward.vat_rate ?? 0),
+          pricing.round2((updated.reward.amount || 0) - (updated.refunded_amount || 0)),
+        );
+        // UGC: product money held for creators' purchases, if no creator is still working.
+        if (isUgcTask && updated.ugc.hold && !updated.ugc.settled_at && !(updated.slots.used > 0)) {
+          const left = Math.max(0, (updated.ugc.hold.total || 0) - (updated.ugc.hold.used || 0) - (updated.ugc.hold.refunded || 0));
+          if (left > 0) {
+            refund = pricing.round2(Math.max(0, refund) + left);
+            await this.model.updateOne({ _id: id }, { $inc: { "ugc.hold.refunded": left }, $set: { "ugc.settled_at": new Date() } }, { session });
+          }
+        }
+        if (refund <= 0) { refund = 0; return; }
+
+        const adminWallet = await walletModel.findOne({ account: "Admin" }).session(session);
+        if (!adminWallet || adminWallet.balance < refund) {
+          throw new AppError(500, "Refund could not be processed: platform wallet is short.");
+        }
+        await walletModel.findByIdAndUpdate(adminWallet._id, { $inc: { balance: -refund } }, { session });
+        await walletModel.findOneAndUpdate(
+          { advertiser_id: updated.advertiser_id },
+          { $inc: { balance: refund } },
+          { session },
+        );
+        await this.model.findByIdAndUpdate(id, { $inc: { refunded_amount: refund } }, { session });
+        await transactionModel.create(
+          [{
+            reference: `TASK-REJECT-REFUND-${id}-${Date.now()}`,
+            amount: refund,
+            currency: updated.reward.currency || "NGN",
+            status: "success",
+            type: "Credit",
+            description: `Refund: campaign not approved (${updated.title})`,
+            advertiser_id: updated.advertiser_id,
+            is_task: true,
+            task_id: id,
+          }],
+          { session },
+        );
+      });
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      logger.error(err);
+      throw new AppError(500, "Could not reject the task. Nothing was changed.");
+    } finally {
+      await session.endSession();
+    }
+
+    this._notifyAdvertiserTaskRejected(updated, admin_rejection_reason);
+    webhooks.emit(updated.advertiser_id, "campaign.rejected", { campaign_id: updated._id, title: updated.title, reason: admin_rejection_reason, refunded: refund });
+    return { ...updated.toObject(), refunded: refund };
+  });
+
+  getAdvertiserSubmissions = asyncLibWrapper(async (params) => {
+    const {
+      advertiser_id,
+      pageNo,
+      limitNo,
+      filter = "updatedAt",
+      order = "-1",
+      search,
+      download,
+    } = params;
+
+    const pipeline: Array<Record<string, unknown>> = [
+      {
+        $lookup: {
+          from: "taskproofs",
+          localField: "_id",
+          foreignField: "task_id",
+          as: "submissions",
+        },
+      },
+      {
+        $unwind: "$submissions",
+      },
+      {
+        $match: {
+          advertiser_id: new mongoose.Types.ObjectId(`${advertiser_id}`),
+          "submissions.is_archived": false,
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "submissions.user_id",
+          foreignField: "_id",
+          as: "user",
+        },
+      },
+      {
+        $unwind: {
+          path: "$user",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $addFields: {
+          sortField: `$submissions.${filter}`,
+        },
+      },
+      {
+        $sort: { sortField: parseInt(order) },
+      },
+      {
+        $project: {
+          _id: "$submissions._id",
+          date: download
+            ? {
+                $dateToString: {
+                  date: "$submissions.createdAt",
+                  format: "%d-%m-%Y %H:%M",
+                },
+              }
+            : "$submissions.createdAt",
+          task_id: "$_id",
+          task_title: "$title",
+          user_id: "$submissions.user_id",
+          user: {
+            first_name: "$user.first_name",
+            last_name: "$user.last_name",
+          },
+          approval_status: "$submissions.approval_status",
+          advertiser_approval_status: "$submissions.advertiser_approval_status",
+          admin_approval_status: "$submissions.admin_approval_status",
+          date_submitted: "$submissions.date_submitted",
+          updatedAt: "$submissions.updatedAt",
+        },
+      },
+    ];
+
+    if (search) {
+      const searchRegex = new RegExp(helpers.escapeRegex(search), "i");
+      pipeline.push({
+        $match: {
+          $or: [{ task_title: searchRegex }, { user_name: searchRegex }],
+        },
+      });
+    }
+
+    if (download) return listToCsv(params, this.model, pipeline);
+
+    const data = await this.model.aggregate([
+      ...pipeline,
+      ...helpers.buildPaginationStages(pageNo, limitNo),
+    ]);
+
+    return data;
+  });
+
+  _getDefaultQuery() {
+    return {};
+  }
+
+  /**
+   * Nightly job. Approves submissions that nobody reviewed within the
+   * campaign's approval days, for BOTH approval modes, so a worker is never
+   * left waiting for an employer who doesn't review.
+   * Only real submissions count: proof uploaded (UPLOADED_PROOF) and still
+   * pending. A task that was only started is never paid.
+   */
+  /** Campaigns past their end date are closed and unused money refunded (scheduled). */
+  closeEnded = asyncLibWrapper(async () => {
+    const due = await this.model.find({ closed_at: null, is_archived: false, is_admin_created: { $ne: true }, "schedule.ends_at": { $ne: null, $lte: new Date() } }).select("_id advertiser_id").limit(200).lean();
+    let closed = 0;
+    for (const t of due) {
+      try { await this.closeCampaign({ id: t._id, advertiser_id: t.advertiser_id }); closed++; } catch (err) { logger.error(err); }
+    }
+    return { closed };
+  });
+
+  platformAutoApprove = asyncLibWrapper(async () => {
+    // Same rule as the scheduled job: the campaign's own review days (1-14)
+    // or the platform default. A campaign with 0 days no longer means
+    // "approve everything now".
+    const r = await trust.autoApproveOverdue(taskProofService);
+    return { total_approved: r.approved, failed_proof_ids: r.failed };
+  });
+}
+
+module.exports = new TaskService();
