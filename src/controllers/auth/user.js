@@ -1,6 +1,7 @@
 const authService = require("../../services/auths");
 const { sendResponse } = require("../../utils/helpers");
 const { asyncControllerWrapper } = require("../../utils/wrappers");
+const { setAuthCookie } = require("../../utils/authCookies");
 
 /**
  * Authentication Controller
@@ -25,6 +26,9 @@ const authController = {
   validateRegistrationToken: asyncControllerWrapper(async (req, res) => {
     req.body.app = "user";
     const data = await authService.validateRegistrationToken(req.body);
+    if (data?.token) {
+      setAuthCookie(res, "user", data.token);
+    }
     sendResponse(200, "Successful.", data)(req, res);
   }),
 
@@ -54,6 +58,9 @@ const authController = {
   login: asyncControllerWrapper(async (req, res) => {
     req.body.app = "user";
     const data = await authService.login(req.body);
+    if (data?.token) {
+      setAuthCookie(res, "user", data.token);
+    }
     sendResponse(200, "Login successful", data)(req, res);
   }),
 
@@ -76,6 +83,9 @@ const authController = {
   oauthLogin: asyncControllerWrapper(async (req, res) => {
     req.body.app = "user";
     const authData = await authService.oauthLogin(req.body);
+    if (authData?.token) {
+      setAuthCookie(res, "user", authData.token);
+    }
     const message = authData.isNewUser
       ? "Account created and login successful"
       : "Login successful";

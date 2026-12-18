@@ -22,6 +22,7 @@ const adminTools = require("./v1/admin");
 const legal = require("./v1/legal");
 const publicApi = require("./v1/publicApi");
 const privacy = require("./v1/privacy");
+const kyc = require("./v1/kyc");
 
 router.use("/v1/users/health", health);
 
@@ -46,6 +47,7 @@ router.use("/v1/admin", adminTools);
 router.use("/v1/legal", legal);
 router.use("/v1/api", publicApi);
 router.use("/v1/privacy", privacy);
+router.use("/v1/kyc", kyc);
 
 // handling route 404 errors
 router.use((req, res) => {

@@ -39,7 +39,7 @@ const invite = async ({ first_name, last_name, email, role }, actor, mailer) => 
   const existing = await adminModel.findOne({ email: e });
   if (existing && !existing.is_archived) throw new AppError(400, "This person is already on the staff list.");
   // A random password nobody knows; they set their own with an email code.
-  const password = bcrypt.hashSync(crypto.randomBytes(24).toString("hex"), 10);
+  const password = await bcrypt.hash(crypto.randomBytes(24).toString("hex"), 10);
   let doc;
   if (existing) {
     doc = await adminModel.findByIdAndUpdate(existing._id, { $set: { first_name: fn, last_name: ln, role, status: true, is_archived: false, password, invited_by: actor._id, suspended_at: null } }, { new: true });

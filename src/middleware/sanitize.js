@@ -26,10 +26,54 @@ function sanitize(input) {
   return input; // Return safe primitives
 }
 
+function sanitizeInPlace(target) {
+  if (Array.isArray(target)) {
+    for (let i = 0; i < target.length; i += 1) {
+      if (typeof target[i] === 'string') {
+        target[i] = xss(target[i]);
+      } else if (target[i] && typeof target[i] === 'object') {
+        sanitizeInPlace(target[i]);
+      }
+    }
+    return;
+  }
+
+  if (isObject(target)) {
+    for (const key of Object.keys(target)) {
+      if (key.startsWith('$') || key.includes('.')) {
+        delete target[key];
+        continue;
+      }
+      const val = target[key];
+      if (typeof val === 'string') {
+        target[key] = xss(val);
+      } else if (val && typeof val === 'object') {
+        sanitizeInPlace(val);
+      }
+    }
+  }
+}
+
 function sanitizeMiddleware(req, res, next) {
   if (req.body) req.body = sanitize({ ...req.body });
   if (req.params) req.params = sanitize({ ...req.params });
-  if (req.query) req.sanitizedQuery = sanitize({ ...req.query }); // Don't overwrite req.query
+  if (req.query) {
+    const cleanQuery = sanitize({ ...req.query });
+    req.sanitizedQuery = cleanQuery;
+    try {
+      sanitizeInPlace(req.query);
+      if (!Object.getOwnPropertyDescriptor(req, 'query')) {
+        Object.defineProperty(req, 'query', {
+          value: cleanQuery,
+          writable: true,
+          enumerable: true,
+          configurable: true,
+        });
+      }
+    } catch {
+      // Ignore if req.query cannot be mutated or redefined
+    }
+  }
   next();
 }
 

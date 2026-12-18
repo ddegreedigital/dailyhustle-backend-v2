@@ -100,6 +100,12 @@ const userModel = new mongoose.Schema(
     referrer: {
       type: mongoose.Schema.Types.ObjectId,
     },
+    // Political Campaign jobs are shown only to workers who opt in. Taking
+    // part reveals a political leaning (NDPA sensitive data): consent first.
+    political_consent: {
+      on: { type: Boolean, default: false },
+      at: Date,
+    },
     hustle_points: {
       type: Number,
       default: 0,
@@ -158,6 +164,9 @@ const userModel = new mongoose.Schema(
         type: String,
       },
       id_src: {
+        type: String,
+      },
+      utility_bill_src: {
         type: String,
       },
       is_approved: {

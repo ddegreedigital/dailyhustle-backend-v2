@@ -1,6 +1,52 @@
+const jwt = require("jsonwebtoken");
 const authService = require("../../services/auths");
 const { sendResponse } = require("../../utils/helpers");
 const { asyncControllerWrapper } = require("../../utils/wrappers");
+const { deleteSession } = require("../../models/db/redis");
+const {
+  setAuthCookie,
+  clearAuthCookie,
+  getTokenFromCookies,
+} = require("../../utils/authCookies");
+
+async function performLogout(req, res, preferredApp = null) {
+  let token = req.headers["authorization"] || req.headers["x-access-token"];
+  if (token && token.startsWith("Bearer")) token = token.slice(7).trim();
+  if (!token) {
+    token = getTokenFromCookies(req, preferredApp);
+  }
+
+  let tokenApp = null;
+  if (token && process.env.SECRET_KEY) {
+    try {
+      const decoded = jwt.verify(token, process.env.SECRET_KEY);
+      const currentUser = decoded?.currentUser;
+      if (currentUser?._id && currentUser?.type) {
+        tokenApp = String(currentUser.type).toLowerCase();
+        await deleteSession(`${tokenApp}-${currentUser._id}`);
+      }
+    } catch {
+      // Ignore invalid/expired token during logout; still clear cookies.
+    }
+  }
+
+  if (preferredApp) {
+    clearAuthCookie(res, preferredApp);
+  } else {
+    const hintApp = req.headers?.["x-dh-app"] || tokenApp;
+    if (hintApp) {
+      clearAuthCookie(res, hintApp);
+      clearAuthCookie(res, null);
+    } else {
+      clearAuthCookie(res, "user");
+      clearAuthCookie(res, "advertiser");
+      clearAuthCookie(res, "admin");
+      clearAuthCookie(res, null);
+    }
+  }
+
+  return sendResponse(200, "Logged out successfully.")(req, res);
+}
 
 /**
  * Authentication Controller
@@ -51,6 +97,9 @@ const authController = {
    */
   login: asyncControllerWrapper(async (req, res) => {
     const authData = await authService.login(req.body);
+    if (authData?.token) {
+      setAuthCookie(res, req.body?.app || "user", authData.token);
+    }
     sendResponse(200, "Login successful", authData)(req, res);
   }),
 
@@ -106,8 +155,27 @@ const authController = {
    */
   oauthLogin: asyncControllerWrapper(async (req, res) => {
     const authData = await authService.oauthLogin(req.body);
+    if (authData?.token) {
+      setAuthCookie(res, req.body?.app || "user", authData.token);
+    }
     const message = authData.isNewUser ? "Account created and login successful" : "Login successful";
     sendResponse(200, message, { token: authData.token })(req, res);
+  }),
+
+  logout: asyncControllerWrapper(async (req, res) => {
+    await performLogout(req, res, null);
+  }),
+
+  logoutAdmin: asyncControllerWrapper(async (req, res) => {
+    await performLogout(req, res, "admin");
+  }),
+
+  logoutAdvertiser: asyncControllerWrapper(async (req, res) => {
+    await performLogout(req, res, "advertiser");
+  }),
+
+  logoutUser: asyncControllerWrapper(async (req, res) => {
+    await performLogout(req, res, "user");
   }),
 };
 

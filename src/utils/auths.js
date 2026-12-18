@@ -1,9 +1,12 @@
 const { sign } = require("jsonwebtoken");
 
-const SECRET_KEY = process.env.SECRET_KEY;
-
 const auths = {
   getToken(user) {
+    const secretKey = process.env.SECRET_KEY;
+    if (!secretKey) {
+      throw new Error("Server authentication is not configured.");
+    }
+
     return sign(
       {
         currentUser: {
@@ -15,7 +18,7 @@ const auths = {
           role: user.role,
         },
       },
-      SECRET_KEY,
+      secretKey,
       { expiresIn: "30d" }
     );
   },

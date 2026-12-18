@@ -7,7 +7,7 @@ const bodyParser = require("body-parser");
 const compression = require("compression");
 const environment = process.env.NODE_ENV;
 const cors = require("cors");
-const { handleError } = require("./src/middleware/error");
+const { AppError, handleError } = require("./src/middleware/error");
 const sanitize = require("./src/middleware/sanitize");
 const { unifiedLogger } = require("./src/logger/unifiedLogger");
 // const { gateway } = require("./src/middleware/gateway");
@@ -54,7 +54,33 @@ if (environment == "development") {
   app.use(unifiedLogger);
 }
 
-app.use(cors());
+const allowedOrigins = new Set(
+  [
+    ...(process.env.CORS_ORIGINS || "").split(","),
+    process.env.FRONTEND_URL,
+    process.env.EMPLOYER_APP_URL,
+    process.env.ADMIN_APP_URL,
+  ]
+    .map((origin) => String(origin || "").trim().replace(/\/$/, ""))
+    .filter(Boolean),
+);
+
+app.use(
+  cors({
+    credentials: true,
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      if (environment === "development" || environment === "test") {
+        return callback(null, true);
+      }
+      const normalized = String(origin).trim().replace(/\/$/, "");
+      if (allowedOrigins.has(normalized)) {
+        return callback(null, true);
+      }
+      return callback(new AppError(403, "Not allowed by CORS"));
+    },
+  }),
+);
 
 // adjust dates timezone
 // app.use(gateway());

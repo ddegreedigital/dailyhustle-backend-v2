@@ -1,11 +1,12 @@
 const jwt = require("jsonwebtoken");
 
-const SECRET_KEY = `${process.env.SECRET_KEY}`;
+const getSecretKey = () => process.env.SECRET_KEY;
 const verifyCAPTCHA = require("../thirdParty/reCAPTCHA");
-const environment = process.env.NODE_ENV;
 const { AppError } = require("./error");
 const { userModel, advertiserModel, adminModel } = require("../models");
 const { verifySession, rateLimiter } = require("../models/db/redis");
+const redisConnection = require("../models/db/redisConnection");
+const { getTokenFromCookies } = require("../utils/authCookies");
 
 const modelsMap = {
   user: userModel,
@@ -13,20 +14,28 @@ const modelsMap = {
   admin: adminModel,
 };
 
-// use request header [Auth] to get token
+// use request header [Auth] or HttpOnly cookie to get token
 // use jwt to decode user
-const getCurrentUser = async (req) => {
+const getCurrentUser = async (req, preferredApp = null) => {
   let token = req.headers["authorization"] || req.headers["x-access-token"];
-  if (token && token.startsWith("Bearer")) token = token.slice(7);
+  if (token && token.startsWith("Bearer")) token = token.slice(7).trim();
+  if (!token) {
+    token = getTokenFromCookies(req, preferredApp);
+  }
 
   if (!token) {
     throw new AppError(401, "Please login.");
   }
 
+  const secretKey = getSecretKey();
+  if (!secretKey) {
+    throw new AppError(500, "Server authentication is not configured.");
+  }
+
   let decode;
 
   try {
-    decode = jwt.verify(token, SECRET_KEY);
+    decode = jwt.verify(token, secretKey);
   } catch (error) {
     if (error.name === "TokenExpiredError") {
       throw new AppError(440, "Session Expired.");
@@ -35,14 +44,18 @@ const getCurrentUser = async (req) => {
 
   if (decode) {
     decode = decode.currentUser;
-  
+    const typeKey = String(decode?.type || "").toLowerCase();
+    const Model = modelsMap[typeKey];
+
+    if (!decode?.type || !Model) {
+      throw new AppError(401, "Please login.");
+    }
+
     const session = await verifySession(decode, token);
 
     if (!session) {
       throw new AppError(440, "Session Expired.");
     }
-
-    const Model = modelsMap[decode.type.toLowerCase()];
 
     const user = await Model.findById(decode._id);
 
@@ -72,9 +85,13 @@ const getCurrentUser = async (req) => {
 
 module.exports.validateGoogleRecaptchaToken = async (req, res, next) => {
   try {
-    const params = req.body;
+    const params = req.body || {};
 
-    if (environment == "production") {
+    if (process.env.NODE_ENV === "production") {
+      if (process.env.GOOGLE_RECAPTCHA_SECRET_KEY && !params.captcha_token) {
+        throw new AppError(401, "CAPTCHA verification is required.");
+      }
+
       if (params.captcha_token) {
         const verify_captcha = await verifyCAPTCHA(params.captcha_token);
 
@@ -109,7 +126,7 @@ module.exports.setAppParam = (req, res, next) => {
 module.exports.isRateLimited = async (req, res, next) => {
   try {
     // use the user ID if logged in, otherwise fallback to IP address
-    const user_id = req.user.currentUser._id || req.ip;
+    const user_id = req.user?.currentUser?._id || req.ip;
 
     const request_allowed = await rateLimiter(user_id);
 
@@ -124,6 +141,80 @@ module.exports.isRateLimited = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+let authRateLimiterSeq = 0;
+
+module.exports.createAuthRateLimiter = ({ max = 20, windowMs = 60000 } = {}) => {
+  const limiterId = ++authRateLimiterSeq;
+  const memoryStore = new Map();
+  const MAX_ENTRIES = 10000;
+  let lastPrunedAt = Date.now();
+
+  const pruneExpired = (now) => {
+    if (now - lastPrunedAt < windowMs && memoryStore.size < MAX_ENTRIES) {
+      return;
+    }
+    for (const [k, entry] of memoryStore) {
+      if (entry.resetAt <= now) {
+        memoryStore.delete(k);
+      }
+    }
+    while (memoryStore.size >= MAX_ENTRIES) {
+      const oldestKey = memoryStore.keys().next().value;
+      if (oldestKey === undefined) break;
+      memoryStore.delete(oldestKey);
+    }
+    lastPrunedAt = now;
+  };
+
+  const checkMemoryLimit = (key) => {
+    const now = Date.now();
+    pruneExpired(now);
+    const existing = memoryStore.get(key);
+    if (!existing || existing.resetAt <= now) {
+      memoryStore.set(key, { count: 1, resetAt: now + windowMs });
+      return true;
+    }
+    existing.count += 1;
+    return existing.count <= max;
+  };
+
+  return async (req, res, next) => {
+    try {
+      if (process.env.NODE_ENV === "test") {
+        return next();
+      }
+
+      const ip = req.ip || req.socket?.remoteAddress || "unknown";
+      const client = redisConnection.getClient();
+
+      if (client && client.status === "ready") {
+        try {
+          const redisKey = `auth_rate_limit:${limiterId}:${ip}`;
+          const count = await client.incr(redisKey);
+          if (count === 1) {
+            await client.pexpire(redisKey, windowMs);
+          }
+          if (count > max) {
+            throw new AppError(429, "Too many requests. Please try again later.");
+          }
+          return next();
+        } catch (err) {
+          if (err instanceof AppError) throw err;
+          // Fall through to in-memory limiter if Redis errors mid-request
+        }
+      }
+
+      if (!checkMemoryLimit(ip)) {
+        throw new AppError(429, "Too many requests. Please try again later.");
+      }
+
+      return next();
+    } catch (error) {
+      return next(error);
+    }
+  };
 };
 
 module.exports.isLoggedIn = async (req, res, next) => {
@@ -142,7 +233,7 @@ module.exports.isLoggedIn = async (req, res, next) => {
 
 module.exports.isLoggedInAdvertiser = async (req, res, next) => {
   try {
-    const user = await getCurrentUser(req);
+    const user = await getCurrentUser(req, "advertiser");
 
     if (user.type !== "Advertiser") {
       throw new AppError(403, "You are not allowed to perform this action.");
@@ -160,7 +251,7 @@ module.exports.isLoggedInAdvertiser = async (req, res, next) => {
 
 module.exports.isLoggedInAdmin = async (req, res, next) => {
   try {
-    const user = await getCurrentUser(req);
+    const user = await getCurrentUser(req, "admin");
 
     if (user.type !== "Admin") {
       throw new AppError(403, "You are not allowed to perform this action.");

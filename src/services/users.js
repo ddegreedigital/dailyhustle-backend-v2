@@ -271,7 +271,7 @@ class UsersService extends BaseService {
 
     // Verify password
     const bcrypt = require("bcrypt");
-    const validPassword = bcrypt.compareSync(params.password, user.password);
+    const validPassword = await bcrypt.compare(params.password, user.password);
     if (!validPassword) {
       throw new AppError(401, "Invalid password");
     }

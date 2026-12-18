@@ -1,6 +1,7 @@
 const authService = require("../../services/auths");
 const { sendResponse } = require("../../utils/helpers");
 const { asyncControllerWrapper } = require("../../utils/wrappers");
+const { setAuthCookie } = require("../../utils/authCookies");
 
 const authController = {
   /**
@@ -11,6 +12,9 @@ const authController = {
   login: asyncControllerWrapper(async (req, res) => {
     req.body.app = "admin";
     const data = await authService.login(req.body);
+    if (data?.token) {
+      setAuthCookie(res, "admin", data.token);
+    }
     sendResponse(200, "Successful.", data)(req, res);
   }),
 
@@ -29,6 +33,9 @@ const authController = {
   validateLogin: asyncControllerWrapper(async (req, res) => {
     req.body.app = "admin";
     const data = await authService.validateAdminLogin(req.body);
+    if (data?.token) {
+      setAuthCookie(res, "admin", data.token);
+    }
     sendResponse(200, "Login successful.", data)(req, res);
   }),
 

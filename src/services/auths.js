@@ -119,7 +119,7 @@ const lib = {
     }
 
     // create new validation document
-    const hash_password = bcrypt.hashSync(params.password, Number(salt_round));
+    const hash_password = await bcrypt.hash(params.password, Number(salt_round));
 
     const validation_document = await validationModel.create({
       email: params.email,
@@ -615,7 +615,7 @@ const lib = {
         "Your account has been suspended, please contact admin support.",
       );
 
-    const valid_password = bcrypt.compareSync(params.password, user.password);
+    const valid_password = await bcrypt.compare(params.password, user.password);
 
     if (!valid_password) {
       throw new AppError(
@@ -756,7 +756,7 @@ const lib = {
     }
 
     //success
-    const hashed_password = bcrypt.hashSync(
+    const hashed_password = await bcrypt.hash(
       params.new_password,
       Number(salt_round),
     );
@@ -803,7 +803,7 @@ const lib = {
     if (!user) throw new AppError(404, "Account not found.");
 
     // check if current password matches
-    const is_current_password_match = bcrypt.compareSync(
+    const is_current_password_match = await bcrypt.compare(
       params.current_password,
       user.password,
     );
@@ -813,7 +813,7 @@ const lib = {
     }
 
     // hash the new password
-    const hash_password = bcrypt.hashSync(
+    const hash_password = await bcrypt.hash(
       params.new_password,
       Number(salt_round),
     );
@@ -849,7 +849,7 @@ const lib = {
     }
 
     // Verify password again for security
-    const valid_password = bcrypt.compareSync(params.password, admin.password);
+    const valid_password = await bcrypt.compare(params.password, admin.password);
     if (!valid_password) {
       throw new AppError(400, "Invalid credentials.");
     }

@@ -39,7 +39,7 @@ const TOTP = {
                 window: 1
             });
 
-            if (environment == "development" || environment == "uat") {
+            if (environment === "development") {
                 if (userInput == "123456") {
                     return true;
                 }

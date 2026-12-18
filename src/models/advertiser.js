@@ -139,6 +139,20 @@ const advertiserModel = new mongoose.Schema(
       tin: { type: String, trim: true, maxlength: 30 },
       email: { type: String, trim: true, lowercase: true, maxlength: 120 },
     },
+    // Political Campaign jobs need a verified political account (staff decide).
+    political: {
+      status: { type: String, enum: ["none", "pending", "approved", "rejected"], default: "none" },
+      org_type: { type: String, enum: ["party", "candidate", "campaign_org", "civic", null], default: null },
+      org_name: { type: String, trim: true, maxlength: 160 },
+      party: { type: String, trim: true, maxlength: 120 },
+      office: { type: String, trim: true, maxlength: 160 },
+      contact_role: { type: String, trim: true, maxlength: 120 },
+      letter_key: String, // private storage: authorisation letter
+      submitted_at: Date,
+      decided_at: Date,
+      decided_by: mongoose.Schema.Types.ObjectId,
+      reason: { type: String, maxlength: 500 },
+    },
     kyc: {
       full_name: {
         type: String,
@@ -155,9 +169,22 @@ const advertiserModel = new mongoose.Schema(
       id_src: {
         type: String,
       },
+      utility_bill_src: {
+        type: String,
+      },
       is_approved: {
         type: Boolean,
         default: false,
+      },
+      status: {
+        type: String,
+        enum: ["submitted", "approved", "rejected"],
+      },
+      date_approved: {
+        type: Date,
+      },
+      rejection_reason: {
+        type: String,
       },
     },
   },
