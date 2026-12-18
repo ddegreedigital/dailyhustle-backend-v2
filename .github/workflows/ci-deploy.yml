@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with: { node-version: 24, cache: npm }
       - run: npm ci --no-audit --fund=false
       - name: Lint (errors fail the build)
         run: npx eslint .
@@ -45,7 +45,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with: { node-version: 24, cache: npm }
       - run: npm ci --no-audit --fund=false
       - run: npm run test:integration
         env: { NEW_RELIC_ENABLED: "false", NODE_ENV: test }

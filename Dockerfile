@@ -1,5 +1,5 @@
 # DailyHustle API
-FROM node:22.17.0-slim AS builder
+FROM node:24-slim AS builder
 
 WORKDIR /app
 COPY package.json package-lock.json* ./
@@ -8,7 +8,7 @@ RUN npm ci --no-audit --fund=false || npm install --no-audit --fund=false
 COPY . .
 RUN npm run build
 
-FROM node:22.17.0-slim
+FROM node:24-slim
 
 ENV NODE_ENV=production
 WORKDIR /app
