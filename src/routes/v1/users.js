@@ -10,6 +10,10 @@ router.get("/me", isLoggedIn, userController.readSingle);
 router.get("/me/wallet-balance", isLoggedIn, userController.walletBalance);
 router.get("/me/bonus-balance", isLoggedIn, userController.bonusBalance);
 router.patch("/me", isLoggedIn, userController.update);
+// Political jobs: workers opt in (NDPA: political leaning is sensitive data).
+const politicalCtl = require("../../controllers/political");
+router.get("/me/political-consent", isLoggedIn, politicalCtl.consentOf);
+router.post("/me/political-consent", isLoggedIn, politicalCtl.consent);
 router.get("/me/bank-accounts", isLoggedIn, userController.getBankAccounts);
 router.post("/me/bank-accounts", isLoggedIn, userController.addBankAccount);
 router.patch(

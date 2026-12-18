@@ -184,7 +184,64 @@ const taskModel = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    // Political Campaign (utils/political.js): election, the "Paid for by"
+    // line, target areas for location proof, poll questions, legal window.
+    political: {
+      template: { type: String, default: null },
+      type: String,
+      election: { name: String, date: Date },
+      sponsor: String,
+      civic: Boolean,
+      areas: [{ _id: false, name: String, lat: Number, lng: Number, radius_km: Number }],
+      poll: { questions: [{ _id: false, key: String, question: String, options: [String] }] },
+      opens_at: Date,
+      cutoff_at: Date,
+      closed_at_cutoff: Date,
+    },
     // Creative briefs: pick the best entries, pay only for those (utils/creative.js).
+    // FMCG jobs (utils/fmcg.js): store audits, retailer work, consumer tasks.
+    fmcg: {
+      template: { type: String, default: null },
+      type: String,
+      group: String,
+      brand: String,
+      product_type: String,
+      products: [String],
+      areas: [{ _id: false, name: String, lat: Number, lng: Number, radius_km: Number }],
+      questions: [{ _id: false, key: String, question: String, options: [String] }],
+      fccpc_approval: String,
+      ad_approved: Boolean,
+    },
+    // UGC Creation (utils/ugc.js): creators are hired, not entered.
+    ugc: {
+      template: { type: String, default: null },
+      format: String,
+      seconds: Number,
+      photos: Number,
+      ratio: String,
+      style: String,
+      product: { name: String, about: String, link: String },
+      brief: String,
+      messages: [String],
+      must_show: String,
+      must_avoid: String,
+      script_mode: String,
+      script: String,
+      references: [String],
+      handling: String,
+      reimburse_cap: Number,
+      rights: { use: String, term: String, territory: String },
+      raw_footage: Boolean,
+      creator_post: Boolean,
+      revisions: Number,
+      apply_days: Number,
+      deliver_days: Number,
+      requirements: { languages: [String], location: String, niche: String, on_camera: Boolean, portfolio: Boolean },
+      applications: { type: Number, default: 0 },
+      apply_until: Date,
+      hold: { per: Number, total: Number, used: { type: Number, default: 0 }, refunded: { type: Number, default: 0 } },
+      settled_at: Date,
+    },
     creative: {
       template: { type: String, default: null },
       kind: String,
@@ -240,7 +297,23 @@ const taskModel = new mongoose.Schema(
       milestones: [{ _id: false, key: String, rule: String, label: String, amount: Number }],
       note: String,
       last_match_at: Date,
+      // Employer campaigns (Account Opening category)
+      by_employer: { type: Boolean, default: false },
+      licence_type: String,
+      licence_no: String,
+      authorised: Boolean,
+      self_onboarding: Boolean,
+      // Money for entries is held until the provider's last report, then the
+      // unused part is returned (see services/tasks.js settleAccountOpening).
+      kept_entries: { type: Number, default: null },
+      settled_at: Date,
     },
+    // Bundles: the step number (0 = first). A later step opens only after the
+    // worker finishes the one before.
+    bundle_step: { type: Number, default: null },
+    // "own_account": the worker's own account must be confirmed on the
+    // Account Opening step before this step opens (so reviews come from customers).
+    bundle_rule: { type: String, default: null },
     // How many times workers opened this task (for the admin analytics).
     views: {
       type: Number,

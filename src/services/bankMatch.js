@@ -27,8 +27,9 @@ const cleanRows = (rows, flagKeys) => {
 };
 
 const load = async (taskId) => {
-  const task = await taskModel.findById(taskId).select("title bank reward category");
+  const task = await taskModel.findById(taskId).select("title bank reward category advertiser_id");
   if (!task || !task.bank || task.bank.template !== bank.KEY) throw new AppError(404, "This task isn't an account opening task.");
+  if (task.bank.settled_at) throw new AppError(400, "This campaign is settled; its unused money went back to the employer, so no more entries can be paid.");
   if (!Array.isArray(task.bank.milestones) || !task.bank.milestones.length) {
     // Tasks made before milestones: one payment when opened and funded.
     task.bank.milestones = [{ key: "opened_funded", rule: task.bank.min_deposit > 0 ? "opened_funded" : "opened", label: "Account opened and funded", amount: (task.reward && task.reward.amount_per_worker) || 0 }];
@@ -94,4 +95,10 @@ const apply = async (taskId, rows, { month, approve_ids = [] } = {}, paymentServ
   return { payments, amount, failed, summary: p.summary };
 };
 
-module.exports = { preview, apply, MAX_ROWS };
+/** Employers may match reports only on their own Account Opening campaigns. */
+const assertOwner = async (taskId, advertiserId) => {
+  const t = await taskModel.findById(taskId).select("advertiser_id bank").lean();
+  if (!t || !t.bank || !t.bank.by_employer || String(t.advertiser_id) !== String(advertiserId)) throw new AppError(404, "Campaign not found.");
+};
+
+module.exports = { preview, apply, assertOwner, MAX_ROWS };

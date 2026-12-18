@@ -115,10 +115,25 @@ const taskController = {
   readSingle: asyncControllerWrapper(async (req, res) => {
     const data = await TaskService.readSingle(
       req.params,
-      "title description status instructions category sub_category review_type reward.currency reward.amount_per_worker slots.max slots.used task_site createdAt updatedAt approval.mode task_site attachment min_duration complexity_rating workflow screening.questions screening.pass_pct audience schedule advertiser_id",
+      "title description status instructions category sub_category review_type reward.currency reward.amount_per_worker slots.max slots.used task_site createdAt updatedAt approval.mode task_site attachment min_duration complexity_rating workflow screening.questions screening.pass_pct audience schedule advertiser_id creative data political ugc bank bundle_id bundle_step bundle_rule",
     );
     // The employer's record (stars, approval rate, review speed) for workers.
     let out = data && data.toObject ? data.toObject() : data;
+    // Template details workers need (brief, poll, data settings); never the money held for UGC purchases.
+    if (out && out.ugc) {
+      const { hold, settled_at: settled, ...ugc } = out.ugc; // eslint-disable-line no-unused-vars
+      out = { ...out, ugc };
+    }
+    // Account opening: what workers need to share the link and know the pay;
+    // never the licence details or the money kept for entries.
+    if (out && out.bank) {
+      if (out.bank.template) {
+        const b = out.bank;
+        out = { ...out, bank: { template: b.template, provider_type: b.provider_type, bank_name: b.bank_name, link: b.link, referral_code: b.referral_code, min_deposit: b.min_deposit, keep_days: b.keep_days, schedule: b.schedule, payout_days: b.payout_days, milestones: b.milestones, note: b.note } };
+      } else {
+        delete out.bank;
+      }
+    }
     if (out && out._id) {
       // Count the view; never let a counter failure block the worker.
       require("../../models").taskModel.updateOne({ _id: out._id }, { $inc: { views: 1 } }).catch(() => null);

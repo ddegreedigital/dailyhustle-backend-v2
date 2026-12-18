@@ -3,6 +3,9 @@ const TaskService = require("../../services/tasks");
 const { sendResponse } = require("../../utils/helpers");
 const { asyncControllerWrapper } = require("../../utils/wrappers");
 const mongoose = require("mongoose");
+const { AppError } = require("../../middleware/error");
+const { taskModel } = require("../../models");
+const politicalRules = require("../../utils/political");
 
 /**
  * taskProof CRUD Controller
@@ -44,13 +47,29 @@ const taskProofController = {
    * @param {boolean} [req.query.download] - Flag to trigger CSV download
    */
   read: asyncControllerWrapper(async (req, res) => {
-    const params = req.query;
+    const params = { ...req.query };
+    const me = req.user.currentUser;
+    const type = me && me.type;
+    let ownTask = null;
 
-    if (params.task_id) {
-      params["task_id"] = new mongoose.Types.ObjectId(`${params.task_id}`);
+    if (params.task_id && !mongoose.isValidObjectId(params.task_id)) throw new AppError(400, "Invalid task id.");
+    if (params.task_id) params.task_id = new mongoose.Types.ObjectId(`${params.task_id}`);
+
+    // Scope who sees which submissions: staff see all, employers only their own
+    // campaigns, workers only their own work (NDPA data minimisation).
+    if (type === "Advertiser") {
+      if (!params.task_id) throw new AppError(400, "Choose a campaign.");
+      ownTask = await taskModel.findOne({ _id: params.task_id, advertiser_id: me._id }).select("category political.poll").lean();
+      if (!ownTask) throw new AppError(404, "Campaign not found.");
+      delete params.user_id;
+    } else if (type !== "Admin") {
+      params.user_id = new mongoose.Types.ObjectId(`${me._id}`);
     }
 
+    // Poll answers are political opinions: employers get totals only.
+    if (politicalRules.hasPoll(ownTask) && req.query.download) throw new AppError(403, "Poll answers can't be downloaded. Use the poll totals.");
     const data = await TaskProofService.read(params);
+    if (ownTask && !req.query.download && data && data[0]) data[0].data = politicalRules.forEmployer(ownTask, data[0].data);
 
     if (req.query.download) {
       return res

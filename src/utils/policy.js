@@ -11,6 +11,46 @@
  */
 const RULES = [
   {
+    id: "vote_buying",
+    level: "block",
+    // Electoral Act 2026, s.22: buying or selling votes or voter cards. Neutral
+    // voter information ("where to collect your PVC") is allowed.
+    test: (t) => {
+      const card = "(pvcs?|voter'?s?'? cards?|permanent voter'?s?'? cards?)";
+      const res = [
+        new RegExp(`\\b(photo|picture|snap|scan|copy|number|details?)s? of (your |the |their )?${card}`, "i"),
+        new RegExp(`\\b${card} (numbers?|details?|photos?|pictures?)\\b`, "i"),
+        new RegExp(`\\b(send|submit|upload|share|hand (over|in)|give|bring|surrender|collect) (us |me |them )?(your |their )?${card}\\b(?! (from|at) (inec|the inec|your inec))`, "i"),
+        new RegExp(`\\b(buy|sell|buying|selling|trade|trading)\\b[^.\\n]{0,20}\\b(votes?|${card})`, "i"),
+        new RegExp(`\\b${card}\\b[^.\\n]{0,30}(₦|naira|cash|money|paid|reward)`, "i"),
+        /\b(vin\b|voter identification number)/i,
+        /\b(pay(ing)? (people |you |them )?(to|for) vote|paid to vote|vote and (get|be) paid|cash for votes?|money for votes?)\b/i,
+        /\b(photo|picture|snap)s? (of )?(your |the )?ballot/i,
+      ];
+      return res.some((r) => r.test(t));
+    },
+    message: "Nothing here may pay for a vote, a voter card (PVC) or turnout, or collect voter card details or ballot photos (Electoral Act 2026, s.22).",
+  },
+  {
+    id: "religion_tribe",
+    level: "block",
+    // Electoral Act 2026, s.101: campaigns based on religion or tribe.
+    re: /\b((don'?t|never|do not) vote( for)?|vote against|reject|stop)\b[^.\n]{0,60}\b(christians?|muslims?|igbos?|yorubas?|hausas?|fulanis?|ijaws?|northerners?|southerners?)\b|\b(our|their) (own )?(christian|muslim|igbo|yoruba|hausa|fulani|ijaw) (candidate|president|governor|son|brother|sister|daughter)\b|\b(vote|support)\b[^.\n]{0,40}\bbecause (he|she|they) (is|are) (a |an )?(christian|muslim|igbo|yoruba|hausa|fulani|ijaw)\b/i,
+    message: "Campaigns can't ask people to vote for or against anyone because of religion or tribe (Electoral Act 2026, s.101).",
+  },
+  {
+    id: "paid_crowd",
+    level: "block",
+    re: /\b(rent[- ]a[- ]crowd|paid (to )?attend(ance)?|pay(ing)? (people |you |them )?to attend|fill (the |a )?(rally|venue|stadium)|crowd for (the |a )?rally)\b/i,
+    message: "Workers can be paid for work at events (ushering, set-up, coverage), never just to attend or fill a crowd.",
+  },
+  {
+    id: "polling_day",
+    level: "warn",
+    re: /\b(polling units?|election day|polling day|on the day of (the )?election|collation cent(re|er))\b/i,
+    message: "No campaign work at or near polling units or on polling day. Voter information about polling units is fine.",
+  },
+  {
     id: "impersonation",
     level: "block",
     // Voice-overs, videos and photos must be the worker's own voice and face.

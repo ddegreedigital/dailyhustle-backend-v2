@@ -31,7 +31,7 @@ const model = () => ({
 jest.mock("../models", () => {
   const mk = () => ({
     findById: jest.fn(), findOne: jest.fn(), find: jest.fn(), findOneAndUpdate: jest.fn(),
-    findByIdAndUpdate: jest.fn(), updateMany: jest.fn(), countDocuments: jest.fn(), create: jest.fn(), exists: jest.fn(),
+    findByIdAndUpdate: jest.fn(), updateMany: jest.fn(), updateOne: jest.fn(async () => ({})), countDocuments: jest.fn(), create: jest.fn(), exists: jest.fn(),
   });
   return {
     screeningResultModel: { findOne: jest.fn(() => ({ select: () => ({ lean: async () => null }) })) },
@@ -238,5 +238,179 @@ describe("refunds", () => {
     M.taskModel.findByIdAndUpdate.mockReturnValue(chain({}));
     const r = await tasks.adminTaskApproval({ id: TASK, admin_approval_status: "rejected", admin_rejection_reason: "Broken link" });
     expect(r.refunded).toBe(460);
+  });
+});
+
+describe("UGC campaigns", () => {
+  const ugcBrief = {
+    product: { name: "Mango Fresh" }, brief: "A natural 30-second video enjoying Mango Fresh, pack clearly shown.",
+    messages: ["No added sugar"], style: "testimonial", handling: "reimburse", reimburse_cap: 2000,
+    rights: { use: "organic", term: "3_months", territory: "nigeria" }, confirmed: true,
+  };
+  const ugc = (over = {}) => campaign({ title: "Mango Fresh UGC", category: "UGC", sub_category: "UGC Video", reward: { currency: "NGN", amount: 1, amount_per_worker: 2500 }, slots: { max: 3 }, ugc: ugcBrief, ...over });
+  test("must come from the UGC form, with a minimum pay set by the brief", async () => {
+    await expect(tasks.create(ugc({ ugc: undefined }), { type: "Advertiser" })).rejects.toThrow("UGC brief form");
+    await expect(tasks.create(ugc({ ugc: { ...ugcBrief, rights: { use: "paid_ads", term: "perpetual", territory: "worldwide" } } }), { type: "Advertiser" })).rejects.toThrow("at least ₦");
+    await expect(tasks.create(ugc({ slots: { max: 60 } }), { type: "Advertiser" })).rejects.toThrow("1 to 50");
+  });
+  test("charges pay for every place plus the product money held for purchases", async () => {
+    M.walletModel.findOneAndUpdate.mockReturnValue(chain({ balance: 1e6 }));
+    M.taskModel.create.mockImplementation(async ([doc]) => [{ ...doc, _id: TASK }]);
+    await tasks.create(ugc(), { type: "Advertiser" });
+    const created = M.taskModel.create.mock.calls[0][0][0];
+    expect(created.ugc).toMatchObject({ template: "ugc", hold: { per: 2000, total: 6000, used: 0, refunded: 0 } });
+    expect(created.workflow.steps[0]).toBe("Apply with a pitch");
+    expect(created.workflow.requirements.kyc).toBe(true);
+    // 3 x 2,500 = 7,500; fee 1,125; VAT 84.38 => 8,709.38, plus 6,000 held.
+    const debit = M.walletModel.findOneAndUpdate.mock.calls[0][1].$inc.balance;
+    expect(debit).toBe(-14709.38);
+  });
+  test("UGC jobs can't be started like ordinary tasks", async () => {
+    M.taskModel.findById.mockReturnValue(chain(baseTask({ category: "UGC", ugc: { template: "ugc" } })));
+    M.userModel.findById.mockReturnValue(chain({ _id: WORKER, kyc: { status: "verified" } }));
+    await expect(tasks.start({ task_id: TASK, user_id: WORKER })).rejects.toThrow(/Apply from the campaign/);
+  });
+});
+
+describe("FMCG campaigns", () => {
+  const fm = (sub, over = {}) => campaign({ title: "Mango Fresh shelf check", category: "FMCG", sub_category: sub, reward: { currency: "NGN", amount: 1, amount_per_worker: 600 }, slots: { max: 20 }, fmcg: { brand: "Nectar Foods", product_type: "beverages", products: ["Mango Fresh 1L"], confirmed: true, ...over } });
+  test("each task type gets its own proof; store audits need ID-checked workers and can be repeated", async () => {
+    M.walletModel.findOneAndUpdate.mockReturnValue(chain({ balance: 1e6 }));
+    M.taskModel.create.mockImplementation(async ([doc]) => [{ ...doc, _id: TASK }]);
+    await tasks.create(fm("Shelf Check"), { type: "Advertiser" });
+    const c = M.taskModel.create.mock.calls[0][0][0];
+    expect(c.fmcg.template).toBe("fmcg");
+    expect(c.workflow.proof.map((p) => p.key)).toEqual(["location", "outlet", "outlet_type", "in_stock", "facings", "price", "screenshot", "photo_ok"]);
+    expect(c.workflow).toMatchObject({ review: "Self", repeat: "multi" });
+    expect(c.workflow.requirements.kyc).toBe(true);
+  });
+  test("tobacco and the general wizard's missing settings are refused", async () => {
+    await expect(tasks.create(fm("Shelf Check", { products: ["Cigarettes 20s"] }), { type: "Advertiser" })).rejects.toThrow("Tobacco");
+    await expect(tasks.create(campaign({ category: "FMCG", sub_category: "Shelf Check", reward: { amount: 1, amount_per_worker: 500 } }), { type: "Advertiser" })).rejects.toThrow("brand");
+  });
+});
+
+describe("Account Opening campaigns (employers)", () => {
+  const bank = (over = {}) => ({
+    bank_name: "Nova Microfinance Bank", link: "https://open.novamfb.example/signup", referral_code: "DH2026",
+    min_deposit: 1000, licence_type: "CBN microfinance bank", licence_no: "MFB-0042", authorised: true, self_onboarding: true,
+    milestones: [{ rule: "opened_funded", amount: 400 }, { rule: "flag", key: "card", label: "Debit card issued", amount: 100 }], ...over,
+  });
+  const acct = (over = {}) => campaign({ title: "Open a Nova account", category: "Account Opening", sub_category: "Microfinance bank account", reward: { currency: "NGN", amount: 1, amount_per_worker: 1 }, slots: { max: 20 }, bank: bank(), ...over });
+  test("prices each entry at the most a customer can earn and keeps the safety instructions", async () => {
+    M.walletModel.findOneAndUpdate.mockReturnValue(chain({ balance: 1e6 }));
+    M.taskModel.create.mockImplementation(async ([doc]) => [{ ...doc, _id: TASK }]);
+    await tasks.create(acct({ instructions: "Just fill the form for them" }), { type: "Advertiser" });
+    const c = M.taskModel.create.mock.calls[0][0][0];
+    expect(c.reward.amount_per_worker).toBe(500);
+    expect(c.bank).toMatchObject({ template: "bank_account", by_employer: true, provider_type: "Bank", licence_no: "MFB-0042" });
+    expect(c.workflow).toMatchObject({ review: "Platform", repeat: "multi" });
+    expect(c.instructions).toMatch(/Never type a customer's BVN/);
+    expect(c.instructions).not.toMatch(/fill the form for them/);
+    expect(c.task_site).toBe("https://open.novamfb.example/signup");
+    // 20 x 500 = 10,000; fee 1,500; VAT 112.5
+    expect(M.walletModel.findOneAndUpdate.mock.calls[0][1].$inc.balance).toBe(-11612.5);
+  });
+  test("needs a referral code, a licence, authorisation and self-onboarding", async () => {
+    await expect(tasks.create(acct({ bank: bank({ referral_code: "" }) }), { type: "Advertiser" })).rejects.toThrow("referral code");
+    await expect(tasks.create(acct({ bank: bank({ licence_type: "" }) }), { type: "Advertiser" })).rejects.toThrow("licence");
+    await expect(tasks.create(acct({ bank: bank({ authorised: false }) }), { type: "Advertiser" })).rejects.toThrow("authorised");
+    await expect(tasks.create(acct({ bank: bank({ self_onboarding: false }) }), { type: "Advertiser" })).rejects.toThrow("own phones");
+    await expect(tasks.create(acct({ bank: bank({ milestones: [{ rule: "opened", amount: 100 }] }) }), { type: "Advertiser" })).rejects.toThrow("at least 300");
+  });
+  test("closing keeps money for sent entries; settling returns what wasn't earned", async () => {
+    const t = baseTask({ category: "Account Opening", reward: { amount_per_worker: 500, amount: 11612.5, spent: 1500, vat_rate: 7.5, currency: "NGN" }, slots: { max: 20, used: 6 }, bank: { template: "bank_account", by_employer: true } });
+    M.taskModel.findById.mockResolvedValue(t);
+    M.taskModel.findOneAndUpdate.mockResolvedValue({ ...t, closed_at: new Date() });
+    M.taskProofModel.countDocuments.mockReturnValue(chain(6));
+    M.walletModel.findOneAndUpdate.mockReturnValue(chain({}));
+    M.taskModel.findByIdAndUpdate.mockReturnValue(chain({}));
+    const r = await tasks.closeCampaign({ id: TASK, advertiser_id: ADV });
+    expect(r.refunded).toBe(8128.75); // 14 unused x 500 + fee + VAT
+    expect(M.taskModel.updateOne).toHaveBeenCalledWith({ _id: TASK }, { $set: { "bank.kept_entries": 6 } }, expect.anything());
+    // Settle: 6 kept x 500 = 3,000; 1,500 paid; 1,500 left + fee 225 + VAT 16.88
+    const closed = { ...t, closed_at: new Date(Date.now() - 2 * 86400000), refunded_amount: 8128.75, bank: { ...t.bank, kept_entries: 6, settled_at: null } };
+    M.taskModel.findById.mockResolvedValue(closed);
+    M.taskProofModel.countDocuments.mockReturnValue(chain(2));
+    await expect(tasks.settleAccountOpening({ id: TASK, advertiser_id: ADV })).rejects.toThrow("still waiting");
+    M.taskProofModel.countDocuments.mockReturnValue(chain(0));
+    M.taskModel.findOneAndUpdate.mockResolvedValue({ ...closed, bank: { ...closed.bank, settled_at: new Date() } });
+    const s = await tasks.settleAccountOpening({ id: TASK, advertiser_id: ADV });
+    expect(s.refunded).toBe(1741.88);
+  });
+});
+
+describe("bundles: Account Opening then a closed review", () => {
+  const bundles = require("../services/bundles");
+  const BUNDLE = require("../utils/bundleKey");
+  const bank = { bank_name: "Nova Microfinance Bank", link: "https://open.novamfb.example/signup", referral_code: "DH2026", min_deposit: 1000, licence_type: "CBN microfinance bank", licence_no: "MFB-0042", authorised: true, self_onboarding: true, milestones: [{ rule: "opened_funded", amount: 400 }] };
+  const items = (n = 10) => [
+    campaign({ title: "Open a Nova account", category: "Account Opening", sub_category: "Microfinance bank account", slots: { max: n }, bank }),
+    campaign({ title: "Review the Nova app", category: "Review", sub_category: "Google Review", review_type: "Closed", closed_review_options: Array.from({ length: n }, (_, i) => `Review text ${i + 1}`), reward: { currency: "NGN", amount: 1, amount_per_worker: 100 }, slots: { max: n } }),
+  ];
+  test("the review step gets the own-account rule and the steps their order", async () => {
+    M.walletModel.findOne.mockReturnValue(chain({ balance: 1e6 }));
+    const made = [];
+    const svc = { create: jest.fn(async (p) => { made.push(p); return { _id: "t" + made.length }; }), closeCampaign: jest.fn() };
+    const r = await bundles.launch({ advertiser_id: ADV, items: items() }, { type: "Advertiser" }, null, svc);
+    expect(r.created).toHaveLength(2);
+    expect(made[0][BUNDLE]).toMatchObject({ step: 0, rule: null });
+    expect(made[1][BUNDLE]).toMatchObject({ step: 1, rule: "own_account" });
+  });
+  test("a closed review needs a text for every worker, and a failed step undoes the bundle", async () => {
+    M.walletModel.findOne.mockReturnValue(chain({ balance: 1e6 }));
+    const short = items(); short[1].closed_review_options = ["only one"];
+    await expect(bundles.launch({ advertiser_id: ADV, items: short }, {}, null, {})).rejects.toThrow("one review text per worker");
+    const svc = { create: jest.fn().mockResolvedValueOnce({ _id: "t1" }).mockRejectedValueOnce(new Error("Policy")), closeCampaign: jest.fn(async () => ({})) };
+    const r = await bundles.launch({ advertiser_id: ADV, items: items() }, {}, null, svc);
+    expect(r.created).toEqual([]);
+    expect(svc.closeCampaign).toHaveBeenCalledWith({ id: "t1", advertiser_id: ADV, system: true });
+  });
+  test("employers can't set bundle steps themselves", async () => {
+    M.walletModel.findOneAndUpdate.mockReturnValue(chain({ balance: 1e6 }));
+    M.taskModel.create.mockImplementation(async ([doc]) => [{ ...doc, _id: TASK }]);
+    await tasks.create(campaign({ bundle_id: "BND-X", bundle_step: 1, bundle_rule: "after" }), { type: "Advertiser" });
+    const c = M.taskModel.create.mock.calls[0][0][0];
+    expect(c.bundle_id).toBeUndefined();
+    expect(c.bundle_rule).toBeUndefined();
+  });
+  test("the review opens only after the worker's own account is confirmed", async () => {
+    const review = { _id: TASK, bundle_id: "BND-1", bundle_step: 1, bundle_rule: "own_account", title: "Review" };
+    M.taskModel.findOne.mockReturnValue(chain({ _id: "acct", title: "Open a Nova account", bank: { bank_name: "Nova" } }));
+    const user = { _id: WORKER, first_name: "Ada", last_name: "Okafor" };
+    M.taskProofModel.find.mockReturnValue(chain([{ src: { customer_name: "Bola Ade" } }]));
+    await expect(tasks._checkBundleStep(review, user)).rejects.toThrow("in your own name");
+    M.taskProofModel.find.mockReturnValue(chain([{ src: { customer_name: "OKAFOR Ada Chioma" } }]));
+    await expect(tasks._checkBundleStep(review, user)).resolves.toBeUndefined();
+  });
+});
+
+describe("bundles: email sign-up then a closed review", () => {
+  const bundles = require("../services/bundles");
+  const BUNDLE = require("../utils/bundleKey");
+  const review = (n = 10) => campaign({ title: "Review Nectar", category: "Review", sub_category: "Google Review", review_type: "Closed", closed_review_options: Array.from({ length: n }, (_, i) => `Review ${i + 1}`), reward: { currency: "NGN", amount: 1, amount_per_worker: 100 }, slots: { max: n } });
+  const signup = campaign({ title: "Join Nectar Club", category: "Sign Up", sub_category: "Quick Email Sign Up", reward: { currency: "NGN", amount: 1, amount_per_worker: 50 }, slots: { max: 10 } });
+  test("the review after an email sign-up gets the own-email rule", async () => {
+    M.walletModel.findOne.mockReturnValue(chain({ balance: 1e6 }));
+    const made = [];
+    const svc = { create: jest.fn(async (p) => { made.push(p); return { _id: "t" + made.length }; }), closeCampaign: jest.fn() };
+    await bundles.launch({ advertiser_id: ADV, items: [signup, review()] }, {}, null, svc);
+    expect(made[1][BUNDLE]).toMatchObject({ step: 1, rule: "own_email" });
+  });
+  test("a closed review can't follow other steps or come first", async () => {
+    M.walletModel.findOne.mockReturnValue(chain({ balance: 1e6 }));
+    await expect(bundles.launch({ advertiser_id: ADV, items: [campaign(), review()] }, {}, null, {})).rejects.toThrow("straight after an Account Opening or an email sign-up");
+    await expect(bundles.launch({ advertiser_id: ADV, items: [review(), signup] }, {}, null, {})).rejects.toThrow("can't be the first step");
+    const kyc = { ...signup, sub_category: "Sign Up & Submit KYC", reward: { currency: "NGN", amount: 1, amount_per_worker: 200 } };
+    await expect(bundles.launch({ advertiser_id: ADV, items: [kyc, review()] }, {}, null, {})).rejects.toThrow("email sign-up");
+  });
+  test("the review opens only after an approved sign-up with the worker's own email", async () => {
+    const step = { _id: TASK, bundle_id: "BND-2", bundle_step: 1, bundle_rule: "own_email", title: "Review" };
+    M.taskModel.findOne.mockReturnValue(chain({ _id: "su", title: "Join Nectar Club" }));
+    const user = { _id: WORKER, email: "Ada@Example.com" };
+    M.taskProofModel.find.mockReturnValue(chain([{ src: { email_used_to_sign_up: "fresh.account@example.com" } }]));
+    await expect(tasks._checkBundleStep(step, user)).rejects.toThrow("with your own email");
+    M.taskProofModel.find.mockReturnValue(chain([{ src: { email_used_to_sign_up: "ada@example.com" } }]));
+    await expect(tasks._checkBundleStep(step, user)).resolves.toBeUndefined();
   });
 });

@@ -28,6 +28,8 @@ router.get("/creative/portfolio/me", isLoggedIn, creativeCtl.portfolio("user"));
 router.get("/creative/portfolio/:userId/advertisers", isLoggedInAdvertiser, inWorkspace("submissions.review"), creativeCtl.portfolio("advertiser"));
 router.get("/creative/portfolio/:userId/admins", isLoggedInAdmin, creativeCtl.portfolio("admin"));
 router.get("/creative/misuse/admins", isLoggedInAdmin, creativeCtl.misuseReports);
+const ugcCtl = require("../../controllers/ugc");
+router.get("/ugc/disputes/admins", isLoggedInAdmin, ugcCtl.disputes);
 router.get("/:id/screening", isLoggedIn, kit.screeningStatus);
 router.post("/:id/screening", isLoggedIn, kit.screeningSubmit);
 
@@ -54,6 +56,9 @@ router.get("/submissions/admins", isLoggedInAdmin, admin.submissions);
 router.get("/stats/advertisers", isLoggedInAdvertiser, inWorkspace("campaigns.view"), advertiser.stats);
 router.get("/pending/advertisers", isLoggedInAdvertiser, inWorkspace("submissions.review"), advertiser.pending);
 router.get("/analytics/advertisers", isLoggedInAdvertiser, inWorkspace("analytics.view"), advertiser.analytics);
+router.post("/:id/bank-match/preview/advertisers", isLoggedInAdvertiser, inWorkspace("submissions.review"), advertiser.bankMatchPreview);
+router.post("/:id/bank-match/apply/advertisers", isLoggedInAdvertiser, inWorkspace("submissions.review"), advertiser.bankMatchApply);
+router.post("/:id/bank-settle/advertisers", isLoggedInAdvertiser, inWorkspace("campaigns.edit"), advertiser.bankSettle);
 router.post("/:id/approve-clean/advertisers", isLoggedInAdvertiser, inWorkspace("submissions.review"), advertiser.approveClean);
 router.get("/:id/advertisers", isLoggedInAdvertiser, inWorkspace("campaigns.view"), advertiser.readSingle);
 router.get("/:id/admins", isLoggedInAdmin, admin.readSingle);
@@ -98,6 +103,37 @@ router.post(
 router.post("/:id/admins/approval", isLoggedInAdmin, admin.adminTaskApproval);
 // Creative briefs: entries, previews, choosing (pays and unlocks), revisions.
 const creative = require("../../controllers/creative");
+router.get("/:id/political/poll/advertisers", isLoggedInAdvertiser, inWorkspace("submissions.review"), require("../../controllers/political").poll("advertiser"));
+router.get("/:id/political/poll/admins", isLoggedInAdmin, require("../../controllers/political").poll("admin"));
+// FMCG: outlet results and survey totals.
+const fmcgCtl = require("../../controllers/fmcg");
+router.get("/:id/fmcg/results/advertisers", isLoggedInAdvertiser, inWorkspace("submissions.review"), fmcgCtl.results("advertiser"));
+router.get("/:id/fmcg/results/admins", isLoggedInAdmin, fmcgCtl.results("admin"));
+// UGC Creation: creators apply, get hired and deliver step by step.
+router.post("/:id/ugc/apply", isLoggedIn, ugcCtl.apply);
+router.get("/:id/ugc/mine", isLoggedIn, ugcCtl.mine);
+router.post("/:id/ugc/withdraw", isLoggedIn, ugcCtl.withdraw);
+router.post("/:id/ugc/address", isLoggedIn, ugcCtl.address);
+router.post("/:id/ugc/received", isLoggedIn, ugcCtl.received);
+router.post("/:id/ugc/receipt", isLoggedIn, ugcCtl.receipt);
+router.post("/:id/ugc/concept", isLoggedIn, ugcCtl.concept);
+router.post("/:id/ugc/draft", isLoggedIn, ugcCtl.draft);
+router.post("/:id/ugc/final", isLoggedIn, ugcCtl.final);
+router.get("/:id/ugc/jobs/advertisers", isLoggedInAdvertiser, inWorkspace("submissions.review"), ugcCtl.jobs("advertiser"));
+router.post("/:id/ugc/hire/advertisers", isLoggedInAdvertiser, inWorkspace("campaigns.edit"), ugcCtl.hire);
+router.post("/:id/ugc/decline/advertisers", isLoggedInAdvertiser, inWorkspace("submissions.review"), ugcCtl.decline);
+router.post("/:id/ugc/shipped/advertisers", isLoggedInAdvertiser, inWorkspace("submissions.review"), ugcCtl.shipped);
+router.post("/:id/ugc/concept/advertisers", isLoggedInAdvertiser, inWorkspace("submissions.review"), ugcCtl.concept_);
+router.post("/:id/ugc/draft/advertisers", isLoggedInAdvertiser, inWorkspace("submissions.review"), ugcCtl.draft_);
+router.post("/:id/ugc/accept/advertisers", isLoggedInAdvertiser, inWorkspace("campaigns.edit"), ugcCtl.accept);
+router.post("/:id/ugc/reject/advertisers", isLoggedInAdvertiser, inWorkspace("campaigns.edit"), ugcCtl.reject);
+router.post("/:id/ugc/cancel/advertisers", isLoggedInAdvertiser, inWorkspace("campaigns.edit"), ugcCtl.cancel);
+router.post("/:id/ugc/extend/advertisers", isLoggedInAdvertiser, inWorkspace("submissions.review"), ugcCtl.extend);
+router.post("/:id/ugc/release/advertisers", isLoggedInAdvertiser, inWorkspace("campaigns.edit"), ugcCtl.release);
+router.get("/:id/ugc/jobs/:job/download/advertisers", isLoggedInAdvertiser, inWorkspace("submissions.review"), ugcCtl.download("advertiser"));
+router.get("/:id/ugc/jobs/admins", isLoggedInAdmin, ugcCtl.jobs("admin"));
+router.get("/:id/ugc/jobs/:job/download/admins", isLoggedInAdmin, ugcCtl.download("admin"));
+router.post("/:id/ugc/dispute/admins", isLoggedInAdmin, ugcCtl.decide);
 router.post("/:id/creative/entry", isLoggedIn, creative.submit);
 router.post("/:id/creative/keep", isLoggedIn, creative.keep);
 router.post("/:id/creative/misuse", isLoggedIn, creative.reportMisuse);

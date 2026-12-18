@@ -1,4 +1,6 @@
 const workflows = require("../utils/workflows");
+const politicalRules = require("../utils/political");
+const fmcgRules = require("../utils/fmcg");
 const bankTemplate = require("../utils/bankTemplate");
 const { taskProofModel, taskModel, userModel } = require("../models");
 const validation = require("./validation/taskProof");
@@ -12,6 +14,13 @@ const paymentService = require("./payments");
 const trailService = require("./trails");
 const notificationService = require("./notifications");
 const rollingJacketService = require("./rollingJacket");
+
+/** The email in a sign-up proof (the first field that looks like one), lower-cased. */
+const emailIn = (src = {}) => {
+  const v = Object.values(src || {}).find((x) => typeof x === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim()));
+  return v ? v.trim().toLowerCase() : "";
+};
+
 
 class TaskProofService extends BaseService {
   constructor() {
@@ -195,6 +204,39 @@ class TaskProofService extends BaseService {
         const missing = workflows.missingProof(wf, src);
         if (missing.length) throw new AppError(400, `Please add: ${missing.join(", ")}.`);
       }
+      // Political jobs: inside the campaign window; location inside a target
+      // area (employers see the area and distance, not the coordinates); poll
+      // answers must be one of the options.
+      let location = null;
+      if (task && politicalRules.isPolitical(task.category) && src && typeof src === "object" && !Array.isArray(src)) {
+        const w = politicalRules.windowState(task.political && task.political.election && task.political.election.date);
+        if (!w.ok) throw new AppError(400, w.reason);
+        for (const f of (wf.proof || [])) {
+          if (f.type === "gps" && Object.prototype.hasOwnProperty.call(src, f.key)) {
+            const r = politicalRules.checkLocation((task.political && task.political.areas) || [], src[f.key]);
+            if (!r.ok) throw new AppError(400, r.reason);
+            location = { ...r.loc, area: r.area, km: r.km };
+            src[f.key] = `Inside ${r.area} (${r.km} km from its centre)`;
+          }
+          if (f.type === "choice" && Object.prototype.hasOwnProperty.call(src, f.key) && !(f.options || []).includes(src[f.key])) {
+            throw new AppError(400, `Choose one of the answers for: ${f.label}`);
+          }
+        }
+      }
+      // FMCG: location at the shop (inside a target area, if any); answers must be one of the options.
+      if (task && fmcgRules.isFmcg(task.category) && src && typeof src === "object" && !Array.isArray(src)) {
+        for (const f of (wf.proof || [])) {
+          if (f.type === "gps" && Object.prototype.hasOwnProperty.call(src, f.key)) {
+            const r = fmcgRules.checkOutlet((task.fmcg && task.fmcg.areas) || [], src[f.key]);
+            if (!r.ok) throw new AppError(400, r.reason);
+            location = { ...r.loc, area: r.area, km: r.km, outlet: r.outlet };
+            src[f.key] = r.km === null ? "Location checked at the shop" : `Inside ${r.area} (${r.km} km from its centre)`;
+          }
+          if (f.type === "choice" && Object.prototype.hasOwnProperty.call(src, f.key) && !(f.options || []).includes(src[f.key])) {
+            throw new AppError(400, `Choose one of the answers for: ${f.label}`);
+          }
+        }
+      }
       if (doc.approval_status === "expired" || (doc.expires_at && doc.expires_at < new Date())) {
         throw new AppError(400, "Time ran out for this task, so the slot went to someone else.");
       }
@@ -212,6 +254,7 @@ class TaskProofService extends BaseService {
       for (const k of ["account_name", "account_number", "amount_deposited"]) {
         if (typeof params[k] !== "undefined") set[k] = params[k];
       }
+      if (location) set.location = location;
       // Each email, phone, account or username is accepted once per task,
       // except on Special Tasks or where an admin approved repeats.
       set.identifiers = workflows.identifiersOf(wf, src, set.account_number || doc.account_number);
@@ -232,6 +275,18 @@ class TaskProofService extends BaseService {
           identifiers: key,
         });
         if (taken) throw new AppError(400, "This customer's account has already been sent on this task. Each account is accepted once.");
+      }
+      // Bundles: a sign-up followed by a closed review must use the worker's
+      // own email (the one on their DailyHustle account), so each review
+      // comes from one real person, never from accounts made for reviewing.
+      if (task && task.bundle_id && Number.isInteger(task.bundle_step)) {
+        const reviewNext = await taskModel.exists({ bundle_id: task.bundle_id, bundle_step: task.bundle_step + 1, bundle_rule: "own_email" });
+        if (reviewNext) {
+          const used = emailIn(src);
+          if (!used || used !== String(actor.email || "").trim().toLowerCase()) {
+            throw new AppError(400, "Sign up with your own email, the one on your DailyHustle account. The review that follows is only open to people who joined with their own email.");
+          }
+        }
       }
       if (set.identifiers.length && !workflows.allowsReuse(task)) {
         const clash = await this.model.findOne({

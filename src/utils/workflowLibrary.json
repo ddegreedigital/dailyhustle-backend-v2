@@ -688,40 +688,23 @@
   },
   "UGC": {
     "steps": [
-      "Start",
-      "Read the brief",
+      "Apply with a pitch",
+      "Get hired",
+      "Get the product",
+      "Send your concept",
       "Send a draft",
-      "Employer feedback",
-      "Send final file",
-      "Paid"
+      "Revise if asked",
+      "Send the final files",
+      "Accepted and paid"
     ],
-    "proof": [
-      {
-        "key": "link_to_the_final_photo_or_vid",
-        "label": "Link to the final photo or video",
-        "type": "link",
-        "required": true
-      },
-      {
-        "key": "caption_or_notes",
-        "label": "Caption or notes",
-        "type": "text",
-        "required": true
-      },
-      {
-        "key": "i_grant_the_employer_the_usage",
-        "label": "I grant the employer the usage rights in the brief",
-        "type": "check",
-        "required": true
-      }
-    ],
+    "proof": [],
     "review": "Self",
     "spot_pct": 0,
     "hold_days": 0,
     "time_limit_minutes": 10080,
     "repeat": "once",
     "requirements": {
-      "kyc": false,
+      "kyc": true,
       "qualification": false,
       "min_approval_rate": 80
     }
@@ -1159,6 +1142,107 @@
     "hold_days": 0,
     "time_limit_minutes": 1440,
     "repeat": "once",
+    "requirements": {
+      "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Political Campaign": {
+    "steps": [
+      "Turn on political jobs in Settings",
+      "Read the job and its “Paid for by” line",
+      "Do it inside the target area and campaign window",
+      "Send proof (location checked where needed)",
+      "Reviewed",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "screenshot",
+        "label": "Screenshot showing it done",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 1440,
+    "repeat": "once",
+    "requirements": {
+      "kyc": true,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "FMCG": {
+    "steps": [
+      "Start",
+      "Go to the shop or do the task",
+      "Check your location at the shop (store audits)",
+      "Send photos and answers",
+      "Reviewed",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "screenshot",
+        "label": "Photo",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 240,
+    "repeat": "multi",
+    "requirements": {
+      "kyc": true,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Account Opening": {
+    "steps": [
+      "Share the link",
+      "Customer opens the account",
+      "Send the entry",
+      "Provider confirms",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "customer_name",
+        "label": "Customer's full name, exactly as on the account",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "account_last4",
+        "label": "Last 4 digits of the new account number",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "screenshot",
+        "label": "Screenshot of the success screen, with the first 6 digits covered",
+        "type": "shot",
+        "required": true
+      },
+      {
+        "key": "consent",
+        "label": "The customer opened this account themselves, on their own phone, and agreed to share their name and the last 4 digits",
+        "type": "check",
+        "required": true
+      }
+    ],
+    "review": "Platform",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 2880,
+    "repeat": "multi",
     "requirements": {
       "kyc": false,
       "qualification": false,

@@ -13,7 +13,7 @@
 const LIBRARY = require("./workflowLibrary.json");
 
 const REVIEW_MODES = ["Self", "Platform", "Auto"];
-const PROOF_TYPES = ["shot", "handle", "link", "text", "code", "email", "phone", "account", "order", "gps", "check"];
+const PROOF_TYPES = ["shot", "handle", "link", "text", "code", "email", "phone", "account", "order", "gps", "check", "choice"];
 const LIMITS = {
   hold_days: [0, 30],
   time_limit_minutes: [10, 10080],

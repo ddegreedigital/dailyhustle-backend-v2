@@ -4,6 +4,7 @@ const AnalyticsService = require("../../services/analytics");
 const { sendResponse } = require("../../utils/helpers");
 const { asyncControllerWrapper } = require("../../utils/wrappers");
 const mongoose = require("mongoose");
+const politicalRules = require("../../utils/political");
 const { taskModel: TaskModel } = require("../../models");
 
 /**
@@ -66,6 +67,30 @@ const taskController = {
   }),
 
   /** Approve all clean work on one campaign. */
+  /** Account Opening: compare entries with the provider's own report (owner only). */
+  bankMatchPreview: asyncControllerWrapper(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) return sendResponse(404, "Record not found.")(req, res);
+    const bm = require("../../services/bankMatch");
+    await bm.assertOwner(req.params.id, req.user.currentUser._id);
+    const b = req.body || {};
+    sendResponse(200, "Successfully.", await bm.preview(req.params.id, b.rows, { month: b.month }))(req, res);
+  }),
+  /** Pay the steps the report confirms (and close matches the employer ticked). */
+  bankMatchApply: asyncControllerWrapper(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) return sendResponse(404, "Record not found.")(req, res);
+    const bm = require("../../services/bankMatch");
+    await bm.assertOwner(req.params.id, req.user.currentUser._id);
+    const b = req.body || {};
+    const out = await bm.apply(req.params.id, b.rows, { month: b.month, approve_ids: b.approve_ids }, require("../../services/payments"));
+    sendResponse(200, out.stopped ? out.stopped : `Paid ${out.payments} ${out.payments === 1 ? "step" : "steps"}.`, out)(req, res);
+  }),
+  /** Return the unused pay once the provider's reports are done. */
+  bankSettle: asyncControllerWrapper(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) return sendResponse(404, "Record not found.")(req, res);
+    const out = await TaskService.settleAccountOpening({ id: req.params.id, advertiser_id: req.user.currentUser._id });
+    sendResponse(200, out.refunded > 0 ? `₦${out.refunded.toLocaleString("en-NG")} is back in your wallet.` : "Settled. Nothing was left to return.", out)(req, res);
+  }),
+
   approveClean: asyncControllerWrapper(async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) return sendResponse(404, "Record not found.")(req, res);
     const data = await TaskService.approveClean({ advertiser_id: req.user.currentUser._id, task_id: req.params.id }, req);
@@ -140,14 +165,17 @@ const taskController = {
     if (!params.task_id || !mongoose.Types.ObjectId.isValid(`${params.task_id}`)) {
       return sendResponse(400, "Choose a campaign.")(req, res);
     }
-    const owned = await TaskModel.exists({
+    const owned = await TaskModel.findOne({
       _id: params.task_id,
       advertiser_id: req.user.currentUser._id,
-    });
+    }).select("category political.poll").lean();
     if (!owned) return sendResponse(404, "Record not found.")(req, res);
     params["task_id"] = new mongoose.Types.ObjectId(`${params.task_id}`);
 
+    // Poll answers are political opinions: employers get totals only.
+    if (politicalRules.hasPoll(owned) && req.query.download) return sendResponse(403, "Poll answers can't be downloaded. Use the poll totals.")(req, res);
     const data = await TaskProofService.read(params);
+    if (!req.query.download && data && data[0]) data[0].data = politicalRules.forEmployer(owned, data[0].data);
 
     if (req.query.download) {
       return res

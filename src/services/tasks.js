@@ -21,6 +21,7 @@ const { listToCsv } = require("../utils/listToCsv");
 const logger = require("../logger");
 const pricing = require("../utils/pricing");
 const workflows = require("../utils/workflows");
+const politicalRules = require("../utils/political");
 const { flagSubmissions } = require("../utils/reviewFlags");
 const policy = require("../utils/policy");
 const trust = require("./trust");
@@ -30,8 +31,12 @@ const pacing = require("./pacing");
 const bankTemplate = require("../utils/bankTemplate");
 const dataWorkRules = require("../utils/dataWork");
 const creativeRules = require("../utils/creative");
+const ugcRules = require("../utils/ugc");
+const fmcgRules = require("../utils/fmcg");
 const dataWork = require("./dataWork");
 const BANK_MAX_WAITING = 50;
+const SETTLE_DAYS = 90;
+const BUNDLE = require("../utils/bundleKey");
 const webhooks = require("./webhooks");
 
 class TaskService extends BaseService {
@@ -45,6 +50,15 @@ class TaskService extends BaseService {
     if (error) throw new AppError(400, error.details[0].message);
 
     const isAdvertiser = currentUser.type?.toLowerCase() === "advertiser";
+    // Bundle step details come only from the bundles service (a Symbol key).
+    const bundle = params[BUNDLE];
+    delete params[BUNDLE];
+    delete params.bundle_id; delete params.bundle_step; delete params.bundle_rule;
+    if (bundle) {
+      params.bundle_id = bundle.id;
+      params.bundle_step = bundle.step;
+      params.bundle_rule = bundle.rule || null;
+    }
     // AI data work: items come with the task, and the budget is sized from
     // them (every item times the overlap, plus the hidden test answers).
     let dataItems = null;
@@ -81,6 +95,76 @@ class TaskService extends BaseService {
     } else {
       delete params.creative;
     }
+    // Political Campaign: verified political accounts only, inside the legal
+    // campaign window, Nigeria only, ID-checked workers who opted in.
+    let isPolitical = false;
+    if (politicalRules.isPolitical(params.category)) {
+      const ptype = politicalRules.typeOf(params.sub_category);
+      if (isAdvertiser) {
+        const adv = await advertiserModel.findById(currentUser._id).select("political").lean();
+        const pa = (adv && adv.political) || {};
+        if (pa.status !== "approved") throw new AppError(403, "Political jobs need a verified political account. Apply under Settings, Political account.");
+        if (pa.org_type === "civic" && !(ptype && ptype.civic)) throw new AppError(403, "Civic groups can post Voter Education only, never for a party or candidate.");
+      }
+      try {
+        params.political = politicalRules.cleanPolitical(params.political || {}, params.sub_category);
+      } catch (m) {
+        if (m instanceof AppError) throw m;
+        throw new AppError(400, m.message || String(m));
+      }
+      params.countries = ["Nigeria"];
+      params.country = "Nigeria";
+      isPolitical = true;
+    } else {
+      delete params.political;
+    }
+    // FMCG: store audits, retailer work and consumer tasks, each with its own proof.
+    let isFmcg = false;
+    if (fmcgRules.isFmcg(params.category)) {
+      try { params.fmcg = fmcgRules.cleanFmcg(params.fmcg || {}, params.sub_category); } catch (m) { throw new AppError(400, m.message || String(m)); }
+      isFmcg = true;
+    } else {
+      delete params.fmcg;
+    }
+    // UGC Creation: creators are hired (1-50 places), not entered; the pay
+    // has a floor set by the brief (length, photos, rights, add-ons).
+    let isUgc = false;
+    let ugcHold = 0;
+    if (params.category === ugcRules.CATEGORY) {
+      if (!params.ugc) throw new AppError(400, "Post UGC campaigns from the UGC brief form (Campaign types, UGC Creation).");
+      try {
+        const b = ugcRules.cleanBrief(params.ugc, params.sub_category);
+        const places = Math.round(Number(params.slots?.max));
+        if (!(places >= 1 && places <= 50)) throw "Choose how many creators to hire: 1 to 50.";
+        const floor = pricing.minimumPrice(params.category, params.sub_category);
+        if (floor === null) throw "This UGC task type isn't available.";
+        const least = ugcRules.minPay(b, floor);
+        if (!(Number(params.reward?.amount_per_worker) >= least)) throw `For this brief, pay each creator at least ₦${least.toLocaleString("en-NG")}.`;
+        ugcHold = b.handling === "reimburse" ? b.reimburse_cap * places : 0;
+        params.ugc = { ...b, applications: 0, apply_until: null, settled_at: null, hold: { per: b.reimburse_cap, total: ugcHold, used: 0, refunded: 0 } };
+        params.slots = { ...(params.slots || {}), max: places };
+        isUgc = true;
+      } catch (m) {
+        if (m instanceof AppError) throw m;
+        throw new AppError(400, String(m));
+      }
+    } else {
+      delete params.ugc;
+    }
+    // Account Opening (employer campaigns): the provider pays per confirmed
+    // step; each entry is budgeted at the most one customer can earn.
+    let isAccount = false;
+    if (params.category === bankTemplate.CATEGORY) {
+      if (!isAdvertiser) throw new AppError(400, "Staff create account opening jobs as Special Tasks.");
+      try { params.bank = bankTemplate.forEmployer(params.bank || {}, params.sub_category); } catch (m) { throw new AppError(400, String(m)); }
+      params.reward = { ...(params.reward || {}), amount_per_worker: bankTemplate.maxPerEntry(params.bank) };
+      // The safety steps (customer does everything on their own phone) are
+      // always part of the instructions, whatever else the employer writes.
+      const b = bankTemplate.brief(params.bank);
+      params.instructions = b.instructions;
+      if (String(params.description || "").trim().length < 40) params.description = b.description;
+      isAccount = true;
+    }
     const perWorker = Number(params.reward?.amount_per_worker);
     const workers = Number(params.slots?.max);
 
@@ -93,14 +177,14 @@ class TaskService extends BaseService {
           subCategory: params.sub_category,
           perWorker,
           workers,
-          ...(isBrief && { minWorkers: 1 }),
+          ...((isBrief || isUgc) && { minWorkers: 1 }),
         });
       } catch (message) {
         throw new AppError(400, String(message));
       }
       // The brief must pass the campaign policy (no passwords, no pay-to-work,
       // honest reviews, no collecting other people's data).
-      const verdict = policy.check({ title: params.title, description: [params.description, isBrief ? params.creative.brief : ""].filter(Boolean).join("\n"), instructions: [params.instructions, isBrief ? params.creative.script : ""].filter(Boolean).join("\n") });
+      const verdict = policy.check({ title: params.title, description: [params.description, isFmcg ? [params.fmcg.brand, params.fmcg.products.join(" "), (params.fmcg.questions || []).map((q) => `${q.question} ${q.options.join(" ")}`).join("\n")].join("\n") : "", isBrief ? params.creative.brief : "", isUgc ? [params.ugc.brief, params.ugc.messages.join("\n"), params.ugc.must_show].join("\n") : "", isPolitical ? params.political.sponsor : "", isPolitical && params.political.poll ? params.political.poll.questions.map((q) => `${q.question} ${q.options.join(" ")}`).join("\n") : ""].filter(Boolean).join("\n"), instructions: [params.instructions, isBrief ? params.creative.script : "", isUgc ? params.ugc.script : ""].filter(Boolean).join("\n") });
       if (!verdict.ok) {
         throw new AppError(400, verdict.issues.filter((i) => i.level === "block").map((i) => i.message).join(" "));
       }
@@ -123,12 +207,60 @@ class TaskService extends BaseService {
     // The current employer app sends only approval.mode; keep that choice.
     const wfIn = { ...(params.approval?.mode && { review: params.approval.mode }), ...(params.workflow || {}) };
     params.workflow = workflows.resolve(params.category, wfIn, { admin: !isAdvertiser });
+    // A closed review needs one review text per worker.
+    if (params.review_type === "Closed") {
+      const opts = Array.isArray(params.closed_review_options) ? params.closed_review_options.filter((o) => String(o || "").trim()) : [];
+      if (opts.length < workers) throw new AppError(400, `A closed review needs one review text per worker: ${workers} needed, ${opts.length} given.`);
+    }
+    // The review after Account Opening checks the worker's own verified name.
+    if (params.bundle_rule === "own_account" || params.bundle_rule === "own_email") {
+      params.workflow = { ...params.workflow, requirements: { ...(params.workflow.requirements || {}), kyc: true } };
+    }
+    if (isPolitical) {
+      // Each political task type has its own proof; polls ask their questions.
+      const t = politicalRules.typeOf(params.sub_category);
+      params.workflow = {
+        ...params.workflow,
+        proof: politicalRules.proofFor(params.sub_category, params.political),
+        review: t.review,
+        spot_pct: 0,
+        repeat: "once",
+        requirements: { ...(params.workflow.requirements || {}), kyc: true },
+      };
+    }
+    if (isFmcg) {
+      const ft = fmcgRules.typeOf(params.sub_category);
+      params.workflow = {
+        ...params.workflow,
+        proof: fmcgRules.proofFor(params.sub_category, params.fmcg),
+        review: ft.review,
+        spot_pct: ft.review === "Auto" ? 10 : 0,
+        repeat: ft.gps ? "multi" : "once",
+        requirements: { ...(params.workflow.requirements || {}), kyc: Boolean(ft.gps || ft.promo) },
+      };
+    }
+    if (isUgc) {
+      // The UGC job runs through its own steps (services/ugc.js), reviewed by the employer.
+      params.workflow = {
+        ...params.workflow,
+        steps: ugcRules.STEPS,
+        proof: [],
+        review: "Self",
+        spot_pct: 0,
+        repeat: "once",
+        time_limit_minutes: params.ugc.deliver_days * 1440,
+        requirements: { ...(params.workflow.requirements || {}), kyc: true },
+      };
+    }
     // Bank account opening template (staff only): fixed workflow and settings.
     if (!isAdvertiser && (params.template === bankTemplate.KEY || (params.bank && params.bank.template === bankTemplate.KEY))) {
       try { params.bank = bankTemplate.clean(params.bank || {}); } catch (m) { throw new AppError(400, String(m)); }
       // Each entry earns per milestone; the budget allows for the most one entry can earn.
       const most = bankTemplate.maxPerEntry(params.bank);
       params.reward = { ...params.reward, amount_per_worker: most, amount: pricing.round2(most * Number(params.slots && params.slots.max || 0)), spent: 0 };
+      params.workflow = { ...params.workflow, ...bankTemplate.workflow() };
+      params.task_site = params.bank.link;
+    } else if (isAccount) {
       params.workflow = { ...params.workflow, ...bankTemplate.workflow() };
       params.task_site = params.bank.link;
     } else {
@@ -164,7 +296,8 @@ class TaskService extends BaseService {
     let doc;
 
     if (isAdvertiser) {
-      const total = params.reward.amount;
+      // UGC: what creators may be paid back for buying the product is held too.
+      const total = pricing.round2(params.reward.amount + ugcHold);
       const session = await mongoose.startSession();
       try {
         await session.withTransaction(async () => {
@@ -265,6 +398,37 @@ class TaskService extends BaseService {
     return referrer ? referrer._id : null;
   };
 
+  /**
+   * Bundles done in order: a later step opens once the worker has sent the
+   * step before it. After Account Opening, a closed review opens only when
+   * the provider has confirmed an account in the worker's own verified name.
+   */
+  _checkBundleStep = async (task, user) => {
+    if (!task.bundle_id || !task.bundle_rule || !(task.bundle_step > 0)) return;
+    const prev = await this.model.findOne({ bundle_id: task.bundle_id, bundle_step: task.bundle_step - 1 }).select("_id title bank").lean();
+    if (!prev) return;
+    const step = `This is step ${task.bundle_step + 1} of a bundle. `;
+    if (task.bundle_rule === "own_account") {
+      const proofs = await taskProofModel.find({ task_id: prev._id, user_id: user._id, approval_status: "approved" }).select("src").lean();
+      const me = bankTemplate.normName([user.first_name, user.last_name].filter(Boolean).join(" "));
+      const mine = me && proofs.some((p) => {
+        const theirs = bankTemplate.normName(p.src && p.src.customer_name).split(" ");
+        return me.split(" ").every((t) => theirs.includes(t));
+      });
+      if (!mine) throw new AppError(403, `${step}It's for customers of ${(prev.bank && prev.bank.bank_name) || "the provider"}: open your own account in “${prev.title}”, in your own name. Once the provider confirms it, this review opens.`);
+      return;
+    }
+    if (task.bundle_rule === "own_email") {
+      const mine = String(user.email || "").trim().toLowerCase();
+      const proofs = await taskProofModel.find({ task_id: prev._id, user_id: user._id, approval_status: "approved" }).select("src").lean();
+      const ok = mine && proofs.some((p) => Object.values(p.src || {}).some((v) => typeof v === "string" && v.trim().toLowerCase() === mine));
+      if (!ok) throw new AppError(403, `${step}It's for people who joined: sign up in “${prev.title}” with your own email (the one on your DailyHustle account). Once the employer approves your sign-up, this review opens.`);
+      return;
+    }
+    const sent = await taskProofModel.exists({ task_id: prev._id, user_id: user._id, submission_progress: "UPLOADED_PROOF", approval_status: { $in: ["pending", "approved"] } });
+    if (!sent) throw new AppError(403, `${step}Finish “${prev.title}” first.`);
+  };
+
   start = asyncLibWrapper(async (params) => {
     const { task_id, user_id, src } = params;
 
@@ -281,8 +445,15 @@ class TaskService extends BaseService {
     }
     if (dataWork.isData(task)) throw new AppError(400, "This task is done item by item in the app's work player. Open it from the task page.");
     if (task.creative && task.creative.template === creativeRules.KEY) throw new AppError(400, "Send your entry from the brief's page.");
+    if (task.ugc && task.ugc.template === ugcRules.KEY) throw new AppError(400, "Apply from the campaign's page. UGC creators are hired by the employer.");
+    if (politicalRules.isPolitical(task.category)) {
+      if (!(user.political_consent && user.political_consent.on)) throw new AppError(403, "Turn on political jobs in Settings first. Nobody else sees that you did.");
+      const w = politicalRules.windowState(task.political && task.political.election && task.political.election.date);
+      if (!w.ok) throw new AppError(400, w.reason);
+    }
 
     pacing.assertRunning(task);
+    await this._checkBundleStep(task, user);
     const wf = task.workflow || workflows.defaultFor(task.category);
     await this._checkRequirements(task, wf, user);
 
@@ -291,7 +462,8 @@ class TaskService extends BaseService {
     // its own taskProof, but only one open attempt at a time, so a single
     // worker can't grab every slot.
     const isMultiSubmitTask = workflows.isSpecial(task.category) ||
-      (task.exceptions && task.exceptions.repeat === "approved");
+      (task.exceptions && task.exceptions.repeat === "approved") ||
+      Boolean(task.bank && task.bank.template === bankTemplate.KEY);
 
     let taskProof = await taskProofModel
       .findOne({ task_id, user_id })
@@ -498,7 +670,7 @@ class TaskService extends BaseService {
   pendingSummary = asyncLibWrapper(async ({ advertiser_id, task_id = null, include_items = false }) => {
     const owned = await this.model
       .find({ advertiser_id, is_archived: false, ...(task_id && { _id: task_id }) })
-      .select("_id title category reward.amount_per_worker workflow approval")
+      .select("_id title category reward.amount_per_worker workflow approval political.poll")
       .lean();
     if (!owned.length) return [];
     const platformDays = await trust.deadlineDays();
@@ -529,6 +701,8 @@ class TaskService extends BaseService {
         return { ...p, flags: [...new Set(f)], worker_rating: ratings.get(String(p.user_id)) || null };
       });
       const clean = items.filter((i) => !i.flags.length);
+      // Political jobs: area and distance only; poll answers never (totals only).
+      const shown = politicalRules.forEmployer(t, items);
       out.push({
         task_id: t._id,
         title: t.title,
@@ -543,7 +717,7 @@ class TaskService extends BaseService {
           review_days: trust.deadlineFor(t, platformDays),
           auto_approve_at: new Date(new Date(items[0].date_submitted || items[0].createdAt).getTime() + trust.deadlineFor(t, platformDays) * 86400000),
         }),
-        ...(include_items && { items }),
+        ...(include_items && { items: shown }),
       });
     }
     return out.sort((a, b) => new Date(a.oldest) - new Date(b.oldest));
@@ -1055,7 +1229,7 @@ class TaskService extends BaseService {
 
         // AI data work and creative briefs are paid per answer or per pick,
         // not through proofs: what's paid is counted in slots.used.
-        const paidPerUse = (claimed.data && claimed.data.template === "data_work") || (claimed.creative && claimed.creative.template === "creative");
+        const paidPerUse = (claimed.data && claimed.data.template === "data_work") || (claimed.creative && claimed.creative.template === "creative") || (claimed.ugc && claimed.ugc.template === ugcRules.KEY);
         // Rejections under appeal keep their money until staff decide.
         const paidOrOpen = paidPerUse ? (claimed.slots.used || 0) : await taskProofModel.countDocuments({
           task_id: id,
@@ -1065,6 +1239,11 @@ class TaskService extends BaseService {
           ],
         }).session(session);
         const slotsToRefund = Math.max(0, claimed.slots.max - paidOrOpen);
+        // Account Opening: entries already sent keep their money until the
+        // provider's last report (settleAccountOpening returns what's left).
+        if (claimed.bank && claimed.bank.by_employer) {
+          await this.model.updateOne({ _id: id }, { $set: { "bank.kept_entries": paidOrOpen } }, { session });
+        }
         refund = pricing.extraSlotsCost(claimed.reward.amount_per_worker, slotsToRefund, claimed.reward.vat_rate ?? 0);
         // Never return more than was charged and not yet refunded.
         refund = Math.min(refund, pricing.round2((claimed.reward.amount || 0) - (claimed.refunded_amount || 0)));
@@ -1101,6 +1280,67 @@ class TaskService extends BaseService {
     }
     webhooks.emit(advertiser_id, "campaign.closed", { campaign_id: id, refunded: refund });
     return { refunded: refund };
+  });
+
+  /**
+   * Account Opening campaigns: after closing, the money kept for sent
+   * entries waits for the provider's reports. The employer can settle once no
+   * entry is waiting; otherwise it settles itself 90 days after closing.
+   * Entries still unconfirmed then are closed as not confirmed, and the worker
+   * pay not used (with its fee and VAT) goes back to the employer.
+   */
+  settleAccountOpening = asyncLibWrapper(async ({ id, advertiser_id = null, system = false }) => {
+    const task = await this.model.findById(id);
+    if (!task || !task.bank || !task.bank.by_employer || (!system && String(task.advertiser_id) !== String(advertiser_id))) throw new AppError(404, "Task not found.");
+    if (!task.closed_at) throw new AppError(400, "Close the campaign first.");
+    if (task.bank.settled_at) throw new AppError(400, "This campaign is already settled.");
+    const waiting = await taskProofModel.countDocuments({ task_id: id, submission_progress: "UPLOADED_PROOF", approval_status: "pending" });
+    const due = Date.now() - new Date(task.closed_at).getTime() >= SETTLE_DAYS * 86400000;
+    if (!system && waiting > 0 && !due) {
+      throw new AppError(400, `${waiting} ${waiting === 1 ? "entry is" : "entries are"} still waiting for your report. Upload the report first, or wait until ${SETTLE_DAYS} days after closing.`);
+    }
+    if (system && !due) return { refunded: 0, skipped: true };
+    const session = await mongoose.startSession();
+    let refund = 0;
+    try {
+      await session.withTransaction(async () => {
+        const claimed = await this.model.findOneAndUpdate({ _id: id, "bank.settled_at": null }, { $set: { "bank.settled_at": new Date() } }, { session, new: true });
+        if (!claimed) throw new AppError(400, "This campaign is already settled.");
+        await taskProofModel.updateMany(
+          { task_id: id, submission_progress: "UPLOADED_PROOF", approval_status: "pending" },
+          { $set: { approval_status: "rejected", rejection_reason: "The provider's report never confirmed this account." } },
+          { session },
+        );
+        const kept = Number(claimed.bank.kept_entries) || 0;
+        const left = pricing.round2(kept * (claimed.reward.amount_per_worker || 0) - (claimed.reward.spent || 0));
+        refund = left > 0 ? pricing.extraSlotsCost(left, 1, claimed.reward.vat_rate ?? 0) : 0;
+        refund = Math.min(refund, pricing.round2((claimed.reward.amount || 0) - (claimed.refunded_amount || 0)));
+        if (refund <= 0) { refund = 0; return; }
+        const adminWallet = await walletModel.findOne({ account: "Admin" }).session(session);
+        if (!adminWallet || adminWallet.balance < refund) throw new AppError(500, "Refund could not be processed. Please contact support.");
+        await walletModel.findByIdAndUpdate(adminWallet._id, { $inc: { balance: -refund } }, { session });
+        await walletModel.findOneAndUpdate({ advertiser_id: claimed.advertiser_id }, { $inc: { balance: refund } }, { session });
+        await this.model.findByIdAndUpdate(id, { $inc: { refunded_amount: refund } }, { session });
+        await transactionModel.create([{
+          reference: `TASK-SETTLE-${id}-${Date.now()}`, amount: refund, currency: claimed.reward.currency || "NGN", status: "success", type: "Credit",
+          description: `Unused account opening pay returned: ${claimed.title}`, advertiser_id: claimed.advertiser_id, is_task: true, task_id: id,
+        }], { session });
+      });
+    } finally {
+      await session.endSession();
+    }
+    return { refunded: refund };
+  });
+
+  /** Nightly: settle closed Account Opening campaigns 90 days after closing. */
+  settleDueAccountOpening = asyncLibWrapper(async () => {
+    const cutoff = new Date(Date.now() - SETTLE_DAYS * 86400000);
+    const due = await this.model.find({ "bank.by_employer": true, "bank.settled_at": null, closed_at: { $ne: null, $lte: cutoff } }).select("_id").lean();
+    let settled = 0;
+    for (const t of due) {
+      try { const r = await this.settleAccountOpening({ id: t._id, system: true }); if (!r.skipped) settled++; } catch (err) { logger.error(err); }
+    }
+    return { settled };
   });
 
   adminUpdate = asyncLibWrapper(async (params, selectFields = null) => {
@@ -1791,6 +2031,12 @@ class TaskService extends BaseService {
       throw new AppError(400, `This task is already ${admin_approval_status}.`);
     }
 
+    // Political jobs go live only inside the legal campaign window.
+    if (admin_approval_status === "approved" && politicalRules.isPolitical(task.category)) {
+      const w = politicalRules.windowState(task.political && task.political.election && task.political.election.date);
+      if (!w.ok) throw new AppError(400, `${w.reason} Reject it instead, so the employer is refunded.`);
+    }
+
     let updated;
     if (admin_approval_status === "approved") {
       updated = await this.model.findOneAndUpdate(
@@ -1834,7 +2080,8 @@ class TaskService extends BaseService {
         if (updated.is_admin_created) return;
 
         // AI data tasks and creative briefs pay per answer or pick: count what was paid.
-        const perUse = (updated.data && updated.data.template === "data_work") || (updated.creative && updated.creative.template === "creative");
+        const isUgcTask = updated.ugc && updated.ugc.template === ugcRules.KEY;
+        const perUse = (updated.data && updated.data.template === "data_work") || (updated.creative && updated.creative.template === "creative") || isUgcTask;
         const open = perUse ? (updated.slots.used || 0) : await taskProofModel.countDocuments({
           task_id: id,
           approval_status: { $in: ["approved", "pending", "resubmit"] },
@@ -1844,6 +2091,14 @@ class TaskService extends BaseService {
           pricing.extraSlotsCost(updated.reward.amount_per_worker, slotsToRefund, updated.reward.vat_rate ?? 0),
           pricing.round2((updated.reward.amount || 0) - (updated.refunded_amount || 0)),
         );
+        // UGC: product money held for creators' purchases, if no creator is still working.
+        if (isUgcTask && updated.ugc.hold && !updated.ugc.settled_at && !(updated.slots.used > 0)) {
+          const left = Math.max(0, (updated.ugc.hold.total || 0) - (updated.ugc.hold.used || 0) - (updated.ugc.hold.refunded || 0));
+          if (left > 0) {
+            refund = pricing.round2(Math.max(0, refund) + left);
+            await this.model.updateOne({ _id: id }, { $inc: { "ugc.hold.refunded": left }, $set: { "ugc.settled_at": new Date() } }, { session });
+          }
+        }
         if (refund <= 0) { refund = 0; return; }
 
         const adminWallet = await walletModel.findOne({ account: "Admin" }).session(session);

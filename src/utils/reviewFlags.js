@@ -20,7 +20,7 @@ const flagSubmissions = (proofs) => {
   const byAccount = new Map();
   for (const p of proofs) {
     const s = norm(p.src);
-    if (s) bySrc.set(s, new Set([...(bySrc.get(s) || []), String(p.user_id)]));
+    if (s) bySrc.set(s, [...(bySrc.get(s) || []), { id: String(p._id), user: String(p.user_id) }]);
     if (p.account_number) {
       const a = String(p.account_number).replace(/\D/g, "");
       if (a) byAccount.set(a, new Set([...(byAccount.get(a) || []), String(p.user_id)]));
@@ -30,7 +30,13 @@ const flagSubmissions = (proofs) => {
   for (const p of proofs) {
     const reasons = [];
     const s = norm(p.src);
-    if (s && bySrc.get(s).size > 1) reasons.push("Same proof as another worker");
+    if (s) {
+      // Repeatable tasks (Special Tasks): a worker sends many entries, so the
+      // same proof twice from the same worker is caught too.
+      const twins = bySrc.get(s).filter((x) => x.id !== String(p._id));
+      if (twins.some((x) => x.user !== String(p.user_id))) reasons.push("Same proof as another worker");
+      if (twins.some((x) => x.user === String(p.user_id))) reasons.push("Same proof sent twice by this worker");
+    }
     if (p.account_number) {
       const a = String(p.account_number).replace(/\D/g, "");
       if (a && byAccount.get(a).size > 1) reasons.push("Same bank account as another worker");

@@ -215,8 +215,16 @@ const visibilityFilter = async (user_id) => {
   const rows = await workerListModel.find({ user_id }).select("advertiser_id list").lean();
   const blockedBy = rows.filter((r) => r.list === "blocked").map((r) => r.advertiser_id);
   const favouriteOf = rows.filter((r) => r.list === "favourite").map((r) => r.advertiser_id);
+  // Political jobs only for workers who turned them on (NDPA: political leaning is sensitive).
+  let politicalOk = false;
+  try {
+    const u = await require("../models").userModel.findById(user_id).select("political_consent").lean();
+    politicalOk = Boolean(u && u.political_consent && u.political_consent.on);
+  } catch (err) { logger.error(err); }
   return {
     ...(blockedBy.length && { advertiser_id: { $nin: blockedBy } }),
+    // $nor (not "category") so a worker's own category filter still works.
+    ...(!politicalOk && { $nor: [{ category: "Political Campaign" }] }),
     $or: [{ audience: { $ne: "favourites" } }, { advertiser_id: { $in: favouriteOf } }],
   };
 };

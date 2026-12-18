@@ -25,11 +25,13 @@ const messageLogModel = require("./messageLog");
 const dataRequestModel = require("./dataRequest");
 const { ProofImage: proofImageModel, Rating: ratingModel, WebhookEndpoint: webhookEndpointModel, WebhookDelivery: webhookDeliveryModel } = require("./phase8");
 const { CreativeEntry: creativeEntryModel } = require("./creative");
+const { UgcJob: ugcJobModel } = require("./ugc");
 const { DataItem: dataItemModel, DataWorker: dataWorkerModel } = require("./dataWork");
 const { Counter: counterModel, FundingRequest: fundingRequestModel, ApiKey: apiKeyModel } = require("./billing");
 
 module.exports = {
   creativeEntryModel,
+  ugcJobModel,
   dataItemModel,
   dataWorkerModel,
   adminModel,

@@ -2,6 +2,17 @@ const mongoose = require("mongoose");
 
 const taskProofModel = new mongoose.Schema(
   {
+    // Political location proof: exact reading for staff only; employers see
+    // the area and distance. Deleted LOCATION_KEEP_DAYS after review.
+    location: {
+      lat: Number,
+      lng: Number,
+      accuracy_m: Number,
+      outlet: { lat: Number, lng: Number }, // FMCG: the shop, rounded to about 100 m (what employers see)
+      at: Date,
+      area: String,
+      km: Number,
+    },
     is_archived: {
       type: Boolean,
       default: false,

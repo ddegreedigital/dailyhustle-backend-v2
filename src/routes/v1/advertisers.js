@@ -30,6 +30,13 @@ router.get("/workers", isLoggedInAdvertiser, inWorkspace("submissions.review"), 
 router.post("/workers", isLoggedInAdvertiser, inWorkspace("submissions.review"), kit.setWorker);
 router.delete("/workers/:userId", isLoggedInAdvertiser, inWorkspace("submissions.review"), kit.removeWorker);
 router.get("/me", isLoggedInAdvertiser, advertiserController.readSingle);
+// Political account (needed for Political Campaign jobs)
+const politicalCtl = require("../../controllers/political");
+router.get("/me/political", isLoggedInAdvertiser, politicalCtl.mine);
+router.post("/me/political", isLoggedInAdvertiser, inWorkspace("settings.edit"), politicalCtl.apply);
+router.get("/political/admins", isLoggedInAdmin, politicalCtl.list);
+router.get("/:id/political/letter/admins", isLoggedInAdmin, politicalCtl.letter);
+router.post("/:id/political/admins", isLoggedInAdmin, politicalCtl.decide);
 router.get("/me/wallet-balance", isLoggedInAdvertiser, inWorkspace("wallet.view"), advertiserController.walletBalance);
 
 // Workspaces and team

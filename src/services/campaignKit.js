@@ -39,7 +39,7 @@ const catalog = () => {
 const quote = ({ category, sub_category, per_worker, workers }) => {
   try {
     // Creative briefs are priced per pick (1 to 10), not per worker.
-    return pricing.quote({ category, subCategory: sub_category, perWorker: per_worker, workers, ...(category === "Creative Briefs" && { minWorkers: 1 }) });
+    return pricing.quote({ category, subCategory: sub_category, perWorker: per_worker, workers, ...(["Creative Briefs", "UGC"].includes(category) && { minWorkers: 1 }) });
   } catch (message) {
     throw new AppError(400, String(message));
   }

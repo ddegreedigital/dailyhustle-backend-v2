@@ -37,7 +37,8 @@ module.exports = {
   revokeKey: w(async (req, res) => ok(req, res, await apiKeys.revoke(me(req)._id, req.params.id), "Key revoked.")),
 
   bundle: w(async (req, res) => {
-    const r = await bundles.launch({ advertiser_id: me(req)._id, items: req.body && req.body.items }, me(req), req, TaskService);
+    const r = await bundles.launch({ advertiser_id: me(req)._id, items: req.body && req.body.items, ordered: Boolean(req.body && req.body.ordered === true) }, me(req), req, TaskService);
+    if ("undone" in r) return ok(req, res, r, `Nothing was launched: campaign ${r.failed[0].index + 1} couldn't be created (${r.failed[0].error}). The steps depend on each other, so the others were undone and refunded.`, 400);
     ok(req, res, r, r.failed.length ? `${r.created.length} of ${r.created.length + r.failed.length} campaigns created.` : "Bundle created. DailyHustle checks each campaign, then it goes live.", r.created.length ? 201 : 400);
   }),
 

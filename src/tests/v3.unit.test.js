@@ -95,11 +95,11 @@ describe("workspace roles", () => {
 });
 
 describe("workflows", () => {
-  test("all 36 campaign types have a workflow; all but AI data work and creative briefs need a proof field", () => {
+  test("all 39 campaign types have a workflow; all but AI data work, creative briefs and UGC need a proof field", () => {
     const names = Object.keys(wf.LIBRARY);
-    expect(names.length).toBe(36);
-    // AI data work is done in the work player and briefs on their own page, not with proof.
-    for (const n of names.filter((x) => !["AI Data Work", "Creative Briefs"].includes(x))) expect(wf.LIBRARY[n].proof.some((f) => f.required)).toBe(true);
+    expect(names.length).toBe(39);
+    // AI data work is done in the work player; briefs and UGC jobs on their own pages, not with proof.
+    for (const n of names.filter((x) => !["AI Data Work", "Creative Briefs", "UGC"].includes(x))) expect(wf.LIBRARY[n].proof.some((f) => f.required)).toBe(true);
   });
 
   test("employers can tighten safety rules but not remove them", () => {
@@ -225,9 +225,10 @@ describe("one-click approvals", () => {
     expect(f.get("g")).toEqual([]);
   });
 
-  test("the same worker resubmitting the same proof is not a duplicate", () => {
+  test("two entries with the same proof from one worker (repeatable task) are flagged, not called another worker's", () => {
+    // A resubmission updates the same entry; two entries only exist on repeatable tasks.
     const f = flagSubmissions([p("a", "u1", { src: "x.png" }), p("b", "u1", { src: "x.png" })]);
-    expect(f.get("a")).toEqual([]);
+    expect(f.get("a")).toEqual(["Same proof sent twice by this worker"]);
   });
 
   test("approve all clean pays only clean work", async () => {
@@ -298,5 +299,24 @@ describe("proof sent with the start call", () => {
     expect(spy).toHaveBeenCalledWith(expect.objectContaining({ id: "p9", src: "shot.png", user: { _id: ME, type: "User" } }));
     expect(out.submission_progress).toBe("UPLOADED_PROOF");
     spy.mockRestore();
+  });
+});
+
+describe("price list and workflows stay in step", () => {
+  const pricing = require("../utils/pricing");
+  const wf = require("../utils/workflows");
+  test("every campaign type with a workflow has prices, and every priced type has a workflow", () => {
+    const priced = Object.keys(pricing.PRICES).sort();
+    const withWorkflow = Object.keys(wf.LIBRARY).sort();
+    expect(withWorkflow.filter((c) => !priced.includes(c))).toEqual([]);
+    expect(priced.filter((c) => !withWorkflow.includes(c))).toEqual([]);
+  });
+  test("skilled and field work minimums are set (competitor-based, Dec 2026)", () => {
+    expect(pricing.minimumPrice("Translation", "Short text (100 words)")).toBe(1500);
+    expect(pricing.minimumPrice("Audio Transcription", "1-minute clip")).toBe(400);
+    expect(pricing.minimumPrice("App & Website Testing", "Usability test with screen recording")).toBe(5000);
+    expect(pricing.minimumPrice("Mystery Shopping", "Visit and report")).toBe(5000);
+    expect(pricing.minimumPrice("Lead Research", "Find 20 public business contacts")).toBe(1000);
+    expect(pricing.minimumPrice("FMCG", "Shelf Check")).toBe(600);
   });
 });

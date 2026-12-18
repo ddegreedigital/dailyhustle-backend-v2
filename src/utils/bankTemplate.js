@@ -231,4 +231,38 @@ const compare = (entries, rows, settings, { month } = {}) => {
   return { entries: out, unclaimed };
 };
 
-module.exports = { KEY, RULES, TYPES, PRESETS, clean, maxPerEntry, workflow, brief, earnings, normName, last4, claimKey, checkEntry, monthOf, compare };
+/* ---------- Employer campaigns (Campaign types > Account Opening) ---------- */
+const CATEGORY = "Account Opening";
+/** Task types (the price list) and the provider type each one means. */
+const SUBTYPES = { "Bank account": "Bank", "Microfinance bank account": "Bank", "Fintech or wallet account": "Fintech or wallet" };
+const LICENCES = [
+  "CBN commercial or merchant bank",
+  "CBN microfinance bank",
+  "CBN payment service bank",
+  "CBN mobile money operator",
+  "Other CBN licence",
+];
+/**
+ * An employer runs its own (or its client's) referral programme. On top of
+ * the staff rules: a referral code is required (the report must show which
+ * accounts came from DailyHustle), the licence is stated, and the employer
+ * confirms it may pay third parties to refer customers. Workers only share
+ * the link; under CBN agent banking rules they must never open the account
+ * for the customer.
+ */
+const forEmployer = (b = {}, subType) => {
+  const type = SUBTYPES[subType];
+  if (!type) throw "Choose the kind of account: bank, microfinance bank, or fintech or wallet.";
+  const out = clean({ ...b, provider_type: type });
+  if (!out.referral_code) throw "Enter the referral code your report uses. Without it, accounts from DailyHustle can't be matched or paid.";
+  const licence_type = LICENCES.includes(b.licence_type) ? b.licence_type : null;
+  if (!licence_type) throw "Choose the provider's licence.";
+  const licence_no = clip(b.licence_no, 40);
+  if (licence_no.length < 3) throw "Enter the provider's licence or RC number.";
+  if (b.authorised !== true) throw "Confirm you are the provider, or are authorised by it, to pay people to refer new customers.";
+  if (b.self_onboarding !== true) throw "Confirm customers open their accounts themselves, on their own phones, through your link.";
+  if (out.milestones.some((m) => m.amount > 0 && m.amount < 50)) throw "Each paid step must pay at least ₦50.";
+  return { ...out, licence_type, licence_no, authorised: true, self_onboarding: true, by_employer: true };
+};
+
+module.exports = { KEY, CATEGORY, SUBTYPES, LICENCES, forEmployer, RULES, TYPES, PRESETS, clean, maxPerEntry, workflow, brief, earnings, normName, last4, claimKey, checkEntry, monthOf, compare };
