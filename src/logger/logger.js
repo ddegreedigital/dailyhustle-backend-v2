@@ -1,6 +1,5 @@
 const { createLogger, format, transports } = require("winston");
 const { combine, timestamp, printf, simple, errors } = format;
-const newrelic = require("newrelic");
 const OpenObserveTransport = require("./transports/openobserve");
 const environment = process.env.NODE_ENV;
 
@@ -42,7 +41,8 @@ const baseLogger = () => {
   });
 
   // Only hook into New Relic if enabled
-  if (IS_NEW_RELIC_ENABLED) {
+  if (IS_NEW_RELIC_ENABLED && process.env.NEW_RELIC_LICENSE_KEY) {
+    const newrelic = require("newrelic");
     logger.on("data", (logEntry) => {
       if (logEntry.level === "error") {
         if (logEntry.stack) {

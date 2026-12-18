@@ -33,15 +33,19 @@ router.get("/ping", async (req, res) => {
     httpStatus = 503;
   }
 
-  try {
-    const client = redisConnection.getClient();
-    if (!client || client.status !== "ready")
-      throw new Error("redis not ready");
-    const pong = await withTimeout(client.ping(), 2000);
-    checks.redis = pong === "PONG" ? "up" : "up";
-  } catch {
-    checks.redis = "down";
-    httpStatus = 503;
+  const client = redisConnection.getClient();
+  if (!process.env.REDIS_URL && !client) {
+    checks.redis = "disabled";
+  } else {
+    try {
+      if (!client || client.status !== "ready")
+        throw new Error("redis not ready");
+      const pong = await withTimeout(client.ping(), 2000);
+      checks.redis = pong === "PONG" ? "up" : "up";
+    } catch {
+      checks.redis = "down";
+      httpStatus = 503;
+    }
   }
 
   checks.status = httpStatus === 200 ? "OK" : "DEGRADED";

@@ -25,7 +25,23 @@ services:
       REDIS_URL: redis://redis:6379
       NODE_ENV: staging
       PORT: "5001"
+      TASK_JOBS: "off"
+      WORKER_QUEUE: "on"
     ports: ["5001:5001"]
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_started }
+    restart: unless-stopped
+  worker:
+    build: .
+    command: ["node", "worker.js"]
+    env_file: .env.staging
+    environment:
+      DATABASE_URL: mongodb://mongo:27017/dailyhustle_staging?replicaSet=rs0
+      REDIS_URL: redis://redis:6379
+      NODE_ENV: staging
+      TASK_JOBS: "on"
+      WORKER_QUEUE: "on"
     depends_on:
       mongo: { condition: service_healthy }
       redis: { condition: service_started }

@@ -5,6 +5,7 @@
  * approved. A withdrawal requested before then is held and sent
  * automatically when the ID is approved.
  */
+const crypto = require("crypto");
 const mongoose = require("mongoose");
 const { userModel, walletModel, transactionModel, settingModel, advertiserModel } = require("../models");
 const { AppError } = require("../middleware/error");
@@ -110,17 +111,47 @@ class PayoutService {
     }
 
     const q = this.quote(amount, cur, cfg);
-    const debited = await walletModel.findOneAndUpdate({ user_id: userId, balance: { $gte: amount } }, { $inc: { balance: -amount } }, { new: true });
-    if (!debited) throw new AppError(400, "Insufficient wallet balance");
-    const txn = await transactionModel.create({
-      reference: `wd_${userId}_${Date.now()}`.toLowerCase(),
+    const reference = `wd_${userId}_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`.toLowerCase();
+    const txnDoc = {
+      reference,
       amount,
       type: "Debit",
       description: "wallet_withdrawal",
       user_id: userId,
       status: verified ? "pending" : "held_kyc",
       metadata: { currency: cur, ...q, ...destination, manual: cur !== "NGN", requested_at: new Date() },
-    });
+    };
+
+    const hasSessionSupport =
+      mongoose.connection?.readyState === 1 ||
+      Boolean(mongoose.startSession?._isMockFunction);
+
+    let txn;
+    if (hasSessionSupport) {
+      const session = await mongoose.startSession();
+      try {
+        await session.withTransaction(async () => {
+          const debited = await walletModel.findOneAndUpdate(
+            { user_id: userId, balance: { $gte: amount } },
+            { $inc: { balance: -amount } },
+            { new: true, session },
+          );
+          if (!debited) throw new AppError(400, "Insufficient wallet balance");
+          const created = await transactionModel.create([txnDoc], { session });
+          txn = Array.isArray(created) ? created[0] : created;
+        });
+      } finally {
+        await session.endSession();
+      }
+    } else {
+      const debited = await walletModel.findOneAndUpdate(
+        { user_id: userId, balance: { $gte: amount } },
+        { $inc: { balance: -amount } },
+        { new: true },
+      );
+      if (!debited) throw new AppError(400, "Insufficient wallet balance");
+      txn = await transactionModel.create(txnDoc);
+    }
     if (below && jacket.can_withdraw_any_amount) await rollingJacketService.consumeUnlock(userId);
     return {
       transaction_id: txn._id,

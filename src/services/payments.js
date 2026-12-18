@@ -36,7 +36,7 @@ class PaymentService {
     });
 
     // Initialize Paystack payment
-    const callback_url = `${process.env.FRONTEND_URL}/payment/callback`;
+    const callback_url = `${process.env.EMPLOYER_APP_URL || process.env.FRONTEND_URL}/payment/callback`;
     const paystackResponse = await paystack.initializeTransaction(
       advertiser.email,
       amount,
@@ -179,10 +179,12 @@ class PaymentService {
       );
     } else {
       await walletModel.create(
-        {
-          account: "Admin",
-          balance: amount,
-        },
+        [
+          {
+            account: "Admin",
+            balance: amount,
+          },
+        ],
         { session },
       );
     }

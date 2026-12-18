@@ -13,6 +13,7 @@ const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 const { AppError } = require("../middleware/error");
+const queue = require("../queue");
 
 const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
 const FFPROBE = process.env.FFPROBE_PATH || "ffprobe";
@@ -93,4 +94,58 @@ async function make(entryType, file) {
   });
 }
 
-module.exports = { make, probe, stripes, ext };
+async function processQueuedJob(payload) {
+  if (!payload || !payload.entryType) {
+    throw new Error("Invalid media-preview job payload.");
+  }
+
+  const filePayload = payload.file || {};
+  const rawBase64 = filePayload.bufferBase64 || payload.bufferBase64;
+  const buffer = Buffer.isBuffer(filePayload.buffer)
+    ? filePayload.buffer
+    : rawBase64
+      ? Buffer.from(rawBase64, "base64")
+      : null;
+
+  if (!buffer) {
+    throw new Error("Missing media buffer in media-preview job.");
+  }
+
+  const result = await make(payload.entryType, {
+    mimetype: filePayload.mimetype || payload.mimetype,
+    originalname: filePayload.originalname || payload.originalname,
+    buffer,
+  });
+
+  const storeKey = payload.previewKey || payload.storeKey;
+  if (storeKey && result?.buffer) {
+    await require("./mediaStore").putBuffer(storeKey, result.buffer, result.mime);
+  }
+
+  return result;
+}
+
+async function enqueuePreview(payload, inlineFallback) {
+  const filePayload = payload?.file || {};
+  const serializablePayload = {
+    ...payload,
+    file: payload?.file
+      ? {
+          mimetype: filePayload.mimetype,
+          originalname: filePayload.originalname,
+          bufferBase64: Buffer.isBuffer(filePayload.buffer)
+            ? filePayload.buffer.toString("base64")
+            : filePayload.bufferBase64,
+        }
+      : undefined,
+  };
+
+  const fallback =
+    typeof inlineFallback === "function"
+      ? () => inlineFallback(payload)
+      : () => processQueuedJob(serializablePayload);
+
+  return queue.enqueue("media-preview", serializablePayload, fallback);
+}
+
+module.exports = { make, probe, stripes, ext, enqueuePreview, processQueuedJob };

@@ -3,7 +3,8 @@
  * 1. Same screenshot twice: every uploaded image gets an exact fingerprint
  *    (SHA-256) and a look-alike fingerprint (a 64-bit "difference hash" that
  *    survives re-saving, resizing and light cropping). Submissions whose
- *    screenshot matches another worker's on the same campaign are flagged.
+ *    screenshot matches another entry on the same campaign (another worker's,
+ *    or the same worker's earlier entry) are flagged.
  * 2. Username in the screenshot (optional, Settings > AI proof check): Claude
  *    looks at the screenshot and says whether the username the worker typed is
  *    visible. A "not seen" result flags the submission for a human; it never
@@ -81,20 +82,104 @@ const imageFlags = async (pool) => {
   if (!all.length) return out;
   const imgs = await proofImageModel.find({ url: { $in: all } }).select("url sha256 dhash").lean();
   const fp = new Map(imgs.map((i) => [i.url, i]));
-  const entries = pool.map((p) => ({ id: String(p._id), user: String(p.user_id), prints: (byProof.get(String(p._id)) || []).map((u) => fp.get(u)).filter(Boolean) }));
-  for (const a of entries) {
-    for (const b of entries) {
-      if (a.id === b.id || a.user === b.user) continue;
-      const exact = a.prints.some((x) => b.prints.some((y) => x.sha256 === y.sha256));
-      const alike = !exact && a.prints.some((x) => b.prints.some((y) => x.dhash && y.dhash && hamming(x.dhash, y.dhash) <= LOOKALIKE_BITS));
-      if (exact || alike) {
-        const f = out.get(a.id) || [];
-        const label = exact ? "Same screenshot as another worker" : "Screenshot looks like another worker's";
-        if (!f.includes(label)) f.push(label);
-        out.set(a.id, f);
+
+  const addFlag = (id, label) => {
+    const f = out.get(id) || [];
+    if (!f.includes(label)) f.push(label);
+    out.set(id, f);
+  };
+
+  const entries = pool.map((p) => {
+    const prints = (byProof.get(String(p._id)) || []).map((u) => fp.get(u)).filter(Boolean);
+    return {
+      id: String(p._id),
+      user: String(p.user_id),
+      shas: new Set(prints.map((x) => x.sha256).filter(Boolean)),
+      dhashes: [...new Set(prints.map((x) => x.dhash).filter(Boolean))],
+    };
+  });
+
+  // 1. Exact SHA-256 matching in O(N) via Map
+  const bySha = new Map();
+  for (const e of entries) {
+    for (const sha of e.shas) {
+      let group = bySha.get(sha);
+      if (!group) { group = []; bySha.set(sha, group); }
+      group.push(e);
+    }
+  }
+  for (const group of bySha.values()) {
+    if (group.length < 2) continue;
+    const userCounts = new Map();
+    for (const e of group) userCounts.set(e.user, (userCounts.get(e.user) || 0) + 1);
+    const hasOtherUsers = userCounts.size > 1;
+    for (const e of group) {
+      if (userCounts.get(e.user) > 1) addFlag(e.id, "Same screenshot sent twice by this worker");
+      if (hasOtherUsers) addFlag(e.id, "Same screenshot as another worker");
+    }
+  }
+
+  // 2. Deduplicated dhash comparisons
+  const byDhash = new Map();
+  for (const e of entries) {
+    for (const h of e.dhashes) {
+      let group = byDhash.get(h);
+      if (!group) { group = []; byDhash.set(h, group); }
+      group.push(e);
+    }
+  }
+
+  const sharesSha = (a, b) => {
+    for (const sha of a.shas) if (b.shas.has(sha)) return true;
+    return false;
+  };
+
+  const SELF_ALIKE = "Screenshot looks like this worker's earlier entry";
+  const OTHER_ALIKE = "Screenshot looks like another worker's";
+  const markAlikePair = (a, b) => {
+    if (a.id === b.id || sharesSha(a, b)) return;
+    const label = a.user === b.user ? SELF_ALIKE : OTHER_ALIKE;
+    addFlag(a.id, label);
+    addFlag(b.id, label);
+  };
+
+  const dhashes = [...byDhash.keys()];
+  for (let i = 0; i < dhashes.length; i++) {
+    const groupA = byDhash.get(dhashes[i]);
+    if (groupA.length > 1) {
+      // Sub-group identical dhashes by SHA-256 signature so exact duplicates aren't compared O(N^2)
+      const bySig = new Map();
+      for (const e of groupA) {
+        const sig = [...e.shas].sort().join(",");
+        let bucket = bySig.get(sig);
+        if (!bucket) { bucket = []; bySig.set(sig, bucket); }
+        bucket.push(e);
+      }
+      const sigEntries = [...bySig.entries()];
+      for (let bi = 0; bi < sigEntries.length; bi++) {
+        const [sigA, bucketA] = sigEntries[bi];
+        if (sigA === "" && bucketA.length > 1) {
+          for (let x = 0; x < bucketA.length; x++) {
+            for (let y = x + 1; y < bucketA.length; y++) markAlikePair(bucketA[x], bucketA[y]);
+          }
+        }
+        for (let bj = bi + 1; bj < sigEntries.length; bj++) {
+          const bucketB = sigEntries[bj][1];
+          for (const a of bucketA) {
+            for (const b of bucketB) markAlikePair(a, b);
+          }
+        }
+      }
+    }
+    for (let j = i + 1; j < dhashes.length; j++) {
+      if (hamming(dhashes[i], dhashes[j]) > LOOKALIKE_BITS) continue;
+      const groupB = byDhash.get(dhashes[j]);
+      for (const a of groupA) {
+        for (const b of groupB) markAlikePair(a, b);
       }
     }
   }
+
   return out;
 };
 

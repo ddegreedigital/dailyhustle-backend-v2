@@ -32,12 +32,17 @@ const startAll = () => {
   const trust = require("../services/trust");
   cron.schedule("*/10 * * * *", run("release-expired-starts", () => tasks.releaseExpiredStarts()));
   cron.schedule("5-59/10 * * * *", run("auto-review", () => tasks.autoReview()));
+  cron.schedule("41 3 * * *", run("account-opening-settle", () => tasks.settleDueAccountOpening()));
   cron.schedule("17 * * * *", run("approve-overdue", () => trust.autoApproveOverdue(taskProofService)));
   cron.schedule("* * * * *", run("webhooks", () => require("../services/webhooks").deliverDue()));
   cron.schedule("*/5 * * * *", run("ai-proof-check", () => require("../services/proofChecks").runQueued()));
   cron.schedule("23 * * * *", run("close-ended-campaigns", () => tasks.closeEnded()));
   // Creative briefs: close after the review deadline, settle entries, delete old files.
   cron.schedule("41 * * * *", run("creative-briefs", () => require("../services/creative").tick()));
+  // Political jobs close 24 hours before polling day; exact locations are deleted after review.
+  cron.schedule("7 * * * *", run("political-campaigns", () => require("../services/political").tick()));
+  cron.schedule("17 * * * *", run("ugc-jobs", () => require("../services/ugc").tick()));
+  cron.schedule("27 * * * *", run("fmcg-locations", () => require("../services/fmcg").tick()));
   // 9:00 Lagos time: remind employers who have work waiting.
   cron.schedule("0 9 * * *", run("review-reminders", () => require("../services/push").remindReviewers()), { timezone: "Africa/Lagos" });
 };
