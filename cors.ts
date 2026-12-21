@@ -15,6 +15,9 @@ module.exports = {
     production: {
         enabled: true,
         origins: [
+            'https://dailyhustle-employer-app-v2.vercel.app',
+            'https://dailyhustle-worker-app-v2.vercel.app',
+            'https://dailyhustle-admin-app-v2-hl31.vercel.app',
             'https://your-production-domain.com',
             'https://www.your-production-domain.com',
             'https://cdn.your-domain.com'
