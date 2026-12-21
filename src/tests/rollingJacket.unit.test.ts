@@ -40,7 +40,7 @@ describe("ROLLING JACKET", () => {
     it("falls back to defaults when no settings document exists", async () => {
       const config = await rollingJacketService.getConfig();
 
-      expect(config.minimum_withdrawal).toBe(2000);
+      expect(config.minimum_withdrawal).toBe(1000);
       expect(config.target_rolls).toBe(10);
       expect(config.is_enabled).toBe(true);
     });

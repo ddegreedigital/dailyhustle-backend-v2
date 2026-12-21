@@ -6,10 +6,6 @@ const connectDB = async () => {
   const mongoServer = await MongoMemoryServer.create();
   return await mongoose.connect(mongoServer.getUri(), {
     dbName: "mcr-jest-test",
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-    useFindAndModify: false,
-    useCreateIndex: true,
   });
 };
 
