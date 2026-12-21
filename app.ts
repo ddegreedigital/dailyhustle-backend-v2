@@ -56,12 +56,23 @@ if (environment == "development") {
 
 const allowedOrigins = new Set(
   [
+    "https://dailyhustle-employer-app-v2.vercel.app",
+    "https://www.dailyhustle-employer-app-v2.vercel.app",
+    "https://dailyhustle-worker-app-v2.vercel.app",
+    "https://www.dailyhustle-worker-app-v2.vercel.app",
+    "https://dailyhustle-admin-app-v2-hl31.vercel.app",
+    "https://www.dailyhustle-admin-app-v2-hl31.vercel.app",
+
     ...(process.env.CORS_ORIGINS || "").split(","),
     process.env.FRONTEND_URL,
     process.env.EMPLOYER_APP_URL,
     process.env.ADMIN_APP_URL,
   ]
-    .map((origin) => String(origin || "").trim().replace(/\/$/, ""))
+    .map((origin) =>
+      String(origin || "")
+        .trim()
+        .replace(/\/$/, ""),
+    )
     .filter(Boolean),
 );
 
