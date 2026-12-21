@@ -44,12 +44,16 @@ class PayoutService {
     const user = await userModel.findById(userId).select("country kyc");
     if (!user) throw new AppError(404, "User not found");
     const cfg = await this.config();
+    const jacket = await rollingJacketService.getStatus(userId);
     const country = user.country || "Nigeria";
+    const canWithdrawAny = Boolean(jacket?.can_withdraw_any_amount);
     return {
       kyc_approved: Boolean(user.kyc && user.kyc.is_approved),
       currencies: currenciesFor(country),
       local_currency: LOCAL[country] || "USD",
       minimum_withdrawal: cfg.minimum_withdrawal,
+      effective_minimum_withdrawal: canWithdrawAny ? cfg.minimum_spend : cfg.minimum_withdrawal,
+      can_withdraw_any_amount: canWithdrawAny,
       minimum_spend: cfg.minimum_spend,
       rates: cfg.payout_fx,
       fx_fee_pct: cfg.fx_fee_pct,
@@ -223,16 +227,45 @@ class PayoutService {
       if (!advertiser) throw new AppError(400, "Create an employer account with the same email first, then move credits to it.");
     }
 
-    const debited = await walletModel.findOneAndUpdate({ user_id: userId, balance: { $gte: amount } }, { $inc: { balance: -amount } }, { new: true });
-    if (!debited) throw new AppError(400, "Not enough in your wallet.");
-    const reference = `co_${userId}_${Date.now()}`.toLowerCase();
+    const rand = Math.random().toString(36).slice(2, 8);
+    const reference = `co_${userId}_${Date.now()}_${rand}`.toLowerCase();
 
     if (kind === "credits") {
-      await walletModel.findOneAndUpdate({ advertiser_id: advertiser._id }, { $inc: { balance: amount }, $setOnInsert: { account: "Advertiser" } }, { upsert: true });
-      await transactionModel.create({ reference, amount, type: "Debit", description: "campaign_credits", user_id: userId, status: "success", metadata: { advertiser_id: advertiser._id } });
-      await transactionModel.create({ reference: reference + "_in", amount, type: "Credit", description: "campaign_credits", advertiser_id: advertiser._id, status: "success", metadata: { from_user: userId } });
+      const mongoose = require("mongoose");
+      const session = await mongoose.startSession();
+      session.startTransaction();
+      try {
+        const debitedInTx = await walletModel.findOneAndUpdate(
+          { user_id: userId, balance: { $gte: amount } },
+          { $inc: { balance: -amount } },
+          { new: true, session }
+        );
+        if (!debitedInTx) throw new AppError(400, "Not enough in your wallet.");
+        await walletModel.findOneAndUpdate(
+          { advertiser_id: advertiser._id },
+          { $inc: { balance: amount }, $setOnInsert: { account: "Advertiser" } },
+          { upsert: true, session }
+        );
+        await transactionModel.create(
+          [{ reference, amount, type: "Debit", description: "campaign_credits", user_id: userId, status: "success", metadata: { advertiser_id: advertiser._id } }],
+          { session }
+        );
+        await transactionModel.create(
+          [{ reference: reference + "_in", amount, type: "Credit", description: "campaign_credits", advertiser_id: advertiser._id, status: "success", metadata: { from_user: userId } }],
+          { session }
+        );
+        await session.commitTransaction();
+      } catch (err) {
+        if (session.inTransaction()) await session.abortTransaction();
+        throw err;
+      } finally {
+        session.endSession();
+      }
       return { kind, amount, status: "success", message: "Credits added to your employer wallet." };
     }
+
+    const debited = await walletModel.findOneAndUpdate({ user_id: userId, balance: { $gte: amount } }, { $inc: { balance: -amount } }, { new: true });
+    if (!debited) throw new AppError(400, "Not enough in your wallet.");
 
     const txn = await transactionModel.create({ reference, amount, type: "Debit", description: `cashout_${kind}`, user_id: userId, status: "pending", metadata: { kind, provider: p.provider, phone: p.phone, meter: p.meter, smartcard: p.smartcard, plan: p.plan } });
     try {

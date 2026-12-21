@@ -57,6 +57,11 @@ const kycController = {
       throw new AppError(503, "File upload storage is not configured.");
     }
 
+    const existing = await Model.findById(currentUser._id).select("kyc");
+    if (existing?.kyc?.is_approved && existing?.kyc?.status === "approved") {
+      throw new AppError(400, "Your identity is already verified.");
+    }
+
     const filesToUpload = utilityBill ? [idCard, utilityBill] : [idCard];
     const uploaded = await uploadManyToCloudinary(filesToUpload, "kyc");
 

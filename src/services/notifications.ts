@@ -5,7 +5,7 @@ const validation = require("./validation/notification");
 const BaseService = require("./base");
 const helpers = require("../utils/helpers");
 const { asyncLibWrapper, wrapper } = require("../utils/wrappers");
-const { PROJECT_TITLE, SUPPORT_EMAIL } = process.env;
+const { PROJECT_TITLE = "DailyHustle", SUPPORT_EMAIL = "support@dailyhustle.fun" } = process.env;
 const sendMail = require("../thirdParty/sendMail");
 const { sendSMS } = require("../thirdParty/termii");
 const logger = require("../logger");
@@ -34,12 +34,22 @@ class NotificationService extends BaseService {
       }
 
       if (options.push) {
-        this.sendPush({ device_id: target.device_id, template }, params);
+        if (typeof this.sendPush === "function") {
+          this.sendPush({ device_id: target.device_id, template }, params);
+        } else if (target.user_id || target.advertiser_id) {
+          logger.warn("Legacy push channel disabled; using web push on in-app notifications");
+        }
       }
 
       if (options.inapp) {
         this.sendInApp(
-          { user_id: target.user_id, push_to: target.user_id || target.advertiser_id, type: target.type, template },
+          {
+            user_id: target.user_id,
+            advertiser_id: target.advertiser_id,
+            push_to: target.user_id || target.advertiser_id,
+            type: target.type,
+            template,
+          },
           params,
         );
       }
@@ -137,6 +147,7 @@ class NotificationService extends BaseService {
 
     await notificationModel.create({
       user_id: headers.user_id,
+      advertiser_id: headers.advertiser_id,
       title,
       description,
       type: headers.type,
@@ -173,9 +184,13 @@ class NotificationService extends BaseService {
           },
         }
         : "$createdAt",
+      createdAt: 1,
       title: 1,
       description: 1,
       user_id: 1,
+      advertiser_id: 1,
+      is_read: 1,
+      metadata: 1,
     };
   }
 

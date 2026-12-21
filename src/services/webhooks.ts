@@ -16,7 +16,7 @@ const { AppError } = require("../middleware/error");
 const { assertPublicHttps, safeFetch } = require("../utils/netGuard");
 const logger = require("../logger");
 
-const EVENTS = ["submission.received", "submission.reviewed", "campaign.approved", "campaign.rejected", "campaign.closed"];
+const EVENTS = ["submission.received", "submission.reviewed", "campaign.approved", "campaign.rejected", "campaign.closed", "creative.entry_chosen"];
 const BACKOFF_MIN = [1, 5, 30, 120, 720];
 const MAX_ENDPOINTS = 5;
 
@@ -46,6 +46,7 @@ const remove = async (advertiser_id, id) => {
 };
 
 const setActive = async (advertiser_id, id, active) => {
+  if (!mongoose.isValidObjectId(id)) throw new AppError(404, "Webhook not found.");
   const d = await webhookEndpointModel.findOneAndUpdate({ _id: id, advertiser_id }, { $set: { active: Boolean(active), ...(active ? { failures_in_row: 0 } : {}) } }, { new: true });
   if (!d) throw new AppError(404, "Webhook not found.");
   return { active: d.active };
@@ -63,6 +64,7 @@ const emit = (advertiser_id, event, data) => {
 };
 
 const test = async (advertiser_id, id) => {
+  if (!mongoose.isValidObjectId(id)) throw new AppError(404, "Webhook not found.");
   const ep = await webhookEndpointModel.findOne({ _id: id, advertiser_id }).lean();
   if (!ep) throw new AppError(404, "Webhook not found.");
   await webhookDeliveryModel.create({ endpoint_id: ep._id, advertiser_id, event: "test", payload: { id: `evt_test_${Date.now()}`, type: "test", created: new Date().toISOString(), data: { message: "Hello from DailyHustle" } } });

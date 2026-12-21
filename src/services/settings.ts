@@ -22,6 +22,13 @@ class SettingService extends BaseService {
         : "$createdAt",
       worker_signup_bonus: 1,
       minimum_withdrawal: 1,
+      minimum_spend: 1,
+      review_deadline_days: 1,
+      vat_pct: 1,
+      fx_fee_pct: 1,
+      payout_fx: 1,
+      funding_bank: 1,
+      ai_proof_check: 1,
       rolling_jacket: 1,
     };
   }

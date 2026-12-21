@@ -54,8 +54,8 @@ function parseCookies(cookieHeader) {
 
 function cookieOptions() {
   const isProd = process.env.NODE_ENV === "production";
-  const secure = isProd || process.env.COOKIE_SECURE === "true";
   const sameSite = process.env.COOKIE_SAME_SITE || (isProd ? "none" : "lax");
+  const secure = isProd || process.env.COOKIE_SECURE === "true" || sameSite === "none";
 
   return {
     httpOnly: true,

@@ -101,7 +101,7 @@ async function payOut(task, userId, amount, label, session) {
     { reference: `ADMIN-${r}`, amount, type: "Debit", description: "task_reward_payment", is_task: true, task_id: task._id, status: "success", metadata: { ugc: true, label } },
     { reference: r, amount, type: "Credit", description: "task_reward_received", user_id: userId, is_task: true, task_id: task._id, status: "success", metadata: { ugc: true, label } },
   ], { session, ordered: true });
-  await walletModel.findOneAndUpdate({ user_id: userId }, { $inc: { balance: amount } }, { session, upsert: true });
+  await walletModel.findOneAndUpdate({ user_id: userId }, { $inc: { balance: amount }, $setOnInsert: { account: "User" } }, { session, upsert: true });
 }
 /** Platform wallet back to the employer. */
 async function refund(task, amount, label, session, extra = {}) {

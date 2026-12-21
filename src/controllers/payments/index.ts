@@ -1,8 +1,8 @@
 const paymentService = require("../../services/payments");
-const { asyncLibWrapper } = require("../../utils/wrappers");
+const { asyncControllerWrapper } = require("../../utils/wrappers");
 
-const initializePayment = asyncLibWrapper(async (req, res) => {
-  const { amount } = req.body;
+const initializePayment = asyncControllerWrapper(async (req, res) => {
+  const { amount } = req.body || {};
   const advertiser_id = req.user.currentUser._id;
 
   // Validate input
@@ -24,10 +24,11 @@ const initializePayment = asyncLibWrapper(async (req, res) => {
   });
 });
 
-const verifyPayment = asyncLibWrapper(async (req, res) => {
+const verifyPayment = asyncControllerWrapper(async (req, res) => {
   const { reference } = req.params;
+  const advertiser_id = req.user?.currentUser?._id;
 
-  const result = await paymentService.verifyPayment({ reference });
+  const result = await paymentService.verifyPayment({ reference, advertiser_id });
 
   res.status(200).json({
     status_code: 200,
@@ -36,7 +37,7 @@ const verifyPayment = asyncLibWrapper(async (req, res) => {
   });
 });
 
-const handleWebhook = asyncLibWrapper(async (req, res) => {
+const handleWebhook = asyncControllerWrapper(async (req, res) => {
   const signature = req.headers["x-paystack-signature"];
   const payload = req.body;
 
@@ -45,7 +46,7 @@ const handleWebhook = asyncLibWrapper(async (req, res) => {
   res.status(200).send("OK");
 });
 
-const getTransactionHistory = asyncLibWrapper(async (req, res) => {
+const getTransactionHistory = asyncControllerWrapper(async (req, res) => {
   const advertiser_id = req.user.currentUser._id;
   const { pageNo, limitNo } = req.query;
 

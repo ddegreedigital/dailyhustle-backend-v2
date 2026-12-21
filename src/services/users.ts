@@ -137,7 +137,7 @@ class UsersService extends BaseService {
 
     const userWallet = await walletModel.findOne({ user_id });
 
-    return { balance: userWallet.balance, currency: userWallet.currency };
+    return { balance: userWallet?.balance ?? 0, currency: userWallet?.currency || "NGN" };
   });
 
   bonusBalance = asyncLibWrapper(async (user_id) => {
@@ -752,10 +752,10 @@ class UsersService extends BaseService {
             is_archived: true,
             first_name: "Deleted",
             last_name: "User",
-            email: `<deleted>`,
+            email: `deleted-${params.id}-${Date.now()}@deleted.local`,
             status: false,
-            phone: "",
-            account_status: "inactive",
+            phone: `deleted-${params.id}-${Date.now()}`,
+            account_status: "SUSPENDED",
             deletion_reason: params.deletion_reason,
             my_referral_code: "",
           },
@@ -772,16 +772,23 @@ class UsersService extends BaseService {
       order = "-1",
       search,
       download,
+      status,
     } = params;
 
-    const query = {
+    const query: Record<string, unknown> = {
       ...this._getDefaultQuery(),
       "kyc.full_name": { $exists: true, $ne: null },
-      "kyc.DOB": { $exists: true, $ne: null },
-      "kyc.identification_number": { $exists: true, $ne: null },
       "kyc.id_src": { $exists: true, $ne: null },
-      "kyc.is_approved": false,
     };
+
+    if (status === "approved") {
+      query["kyc.is_approved"] = true;
+    } else if (status === "rejected") {
+      query["kyc.status"] = "rejected";
+    } else {
+      query["kyc.is_approved"] = false;
+      query["kyc.status"] = { $ne: "rejected" };
+    }
 
     const pipeline = [
       { $match: query },
@@ -815,10 +822,9 @@ class UsersService extends BaseService {
     const count = await this.model.countDocuments({
       ...this._getDefaultQuery(),
       "kyc.full_name": { $exists: true, $ne: null },
-      "kyc.DOB": { $exists: true, $ne: null },
-      "kyc.identification_number": { $exists: true, $ne: null },
       "kyc.id_src": { $exists: true, $ne: null },
       "kyc.is_approved": false,
+      "kyc.status": { $ne: "rejected" },
     });
 
     return { count };
@@ -835,20 +841,23 @@ class UsersService extends BaseService {
     }
 
     const updateData = {
-      "kyc.is_approved": is_approved,
-      "kyc.status": "approved",
+      "kyc.is_approved": Boolean(is_approved),
+      "kyc.status": is_approved ? "approved" : "rejected",
     };
 
+    const unsetData: Record<string, string> = {};
     if (is_approved) {
       updateData["kyc.date_approved"] = new Date();
+      unsetData["kyc.rejection_reason"] = "";
     } else if (rejection_reason) {
       updateData["kyc.rejection_reason"] = rejection_reason;
-      updateData["kyc.status"] = "rejected";
     }
 
     const updated = await this.model.findByIdAndUpdate(
       user_id,
-      { $set: updateData },
+      Object.keys(unsetData).length
+        ? { $set: updateData, $unset: unsetData }
+        : { $set: updateData },
       { new: true },
     );
 

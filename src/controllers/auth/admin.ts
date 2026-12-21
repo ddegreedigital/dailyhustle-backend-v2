@@ -10,6 +10,7 @@ const authController = {
    * @param {Object} req.body - Contains email and password
    */
   login: asyncControllerWrapper(async (req, res) => {
+    req.body = req.body || {};
     req.body.app = "admin";
     const data = await authService.login(req.body);
     if (data?.token) {
@@ -19,18 +20,21 @@ const authController = {
   }),
 
   verifyOTP: asyncControllerWrapper(async (req, res) => {
+    req.body = req.body || {};
     req.body.app = "admin";
     await authService.verifyOTP(req.body);
     sendResponse(200, "Successful.")(req, res);
   }),
 
   sendOTP: asyncControllerWrapper(async (req, res) => {
+    req.body = req.body || {};
     req.body.app = "admin";
     await authService.sendOTP(req.body);
     sendResponse(200, "OTP sent successfully.")(req, res);
   }),
 
   validateLogin: asyncControllerWrapper(async (req, res) => {
+    req.body = req.body || {};
     req.body.app = "admin";
     const data = await authService.validateAdminLogin(req.body);
     if (data?.token) {
@@ -40,6 +44,7 @@ const authController = {
   }),
 
   resetPassword: asyncControllerWrapper(async (req, res) => {
+    req.body = req.body || {};
     req.body.app = "admin";
     await authService.resetPassword(req.body);
     sendResponse(200, "Password reset successfully")(req, res);

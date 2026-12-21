@@ -24,7 +24,7 @@ class ReferralService {
   requestReferralCode = asyncLibWrapper(async (params) => {
     const { error } = validation.requestReferralCode(params);
 
-    if (error) throw new AppError(400, error.detail[0].message);
+    if (error) throw new AppError(400, error.details[0].message);
 
     const user = await userModel.findById(params.user_id);
 

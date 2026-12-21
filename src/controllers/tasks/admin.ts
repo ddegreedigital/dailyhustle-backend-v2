@@ -20,7 +20,7 @@ const taskController = {
    * @param {Object} req.user.currentUser - Authenticated user
    */
   create: asyncControllerWrapper(async (req, res) => {
-    const params = req.body;
+    const params = req.body || {};
     params["admin_approval_status"] = "approved";
     params["is_admin_created"] = true;
 
@@ -42,7 +42,8 @@ const taskController = {
   /** Approve or decline an employer's request for repeats or repeated details. */
   exception: asyncControllerWrapper(async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) return sendResponse(404, "Record not found.")(req, res);
-    const data = await TaskService.decideException({ id: req.params.id, kind: req.body.kind, decision: req.body.decision, admin: req.user.currentUser._id });
+    const b = req.body || {};
+    const data = await TaskService.decideException({ id: req.params.id, kind: b.kind, decision: b.decision, admin: req.user.currentUser._id });
     sendResponse(200, "Saved.", data)(req, res);
   }),
   update: asyncControllerWrapper(async (req, res) => {
@@ -139,7 +140,7 @@ const taskController = {
   }),
 
   adminApproval: asyncControllerWrapper(async (req, res) => {
-    const { admin_approval_status, task_proof_id, rejection_reason } = req.body;
+    const { admin_approval_status, task_proof_id, rejection_reason } = req.body || {};
 
     const data = await TaskProofService.adminApproval({
       id: task_proof_id,
@@ -150,7 +151,7 @@ const taskController = {
   }),
 
   adminTaskApproval: asyncControllerWrapper(async (req, res) => {
-    const { admin_approval_status, admin_rejection_reason } = req.body;
+    const { admin_approval_status, admin_rejection_reason } = req.body || {};
     const { id } = req.params;
 
     const data = await TaskService.adminTaskApproval({

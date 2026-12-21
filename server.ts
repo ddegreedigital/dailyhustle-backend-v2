@@ -16,7 +16,7 @@ if (environment == "production") {
 }
 
 const app = require("./app");
-const port = process.env.PORT || 2000;
+const port = process.env.PORT || 5001;
 
 // connects to mongodb
 createDbConnection();

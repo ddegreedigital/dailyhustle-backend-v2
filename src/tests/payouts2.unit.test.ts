@@ -4,6 +4,18 @@
  * country with the Finance rate and fee, and cash-out options.
  */
 const chain = (v) => { const p = Promise.resolve(v) as Promise<unknown> & Record<string, unknown>; p.select = () => p; p.lean = () => p; return p; };
+jest.mock("mongoose", () => {
+  const actual = jest.requireActual("mongoose");
+  const session = {
+    startTransaction: jest.fn(),
+    commitTransaction: jest.fn(async () => undefined),
+    abortTransaction: jest.fn(async () => undefined),
+    endSession: jest.fn(),
+    inTransaction: jest.fn(() => true),
+    withTransaction: jest.fn(async (fn) => fn()),
+  };
+  return { ...actual, startSession: jest.fn(async () => session) };
+});
 jest.mock("../models", () => {
   const mk = () => ({ findById: jest.fn(), findOne: jest.fn(), find: jest.fn(), findOneAndUpdate: jest.fn(), updateOne: jest.fn(), create: jest.fn() });
   return { userModel: mk(), walletModel: mk(), transactionModel: mk(), settingModel: mk(), advertiserModel: mk() };
@@ -51,7 +63,8 @@ describe("ID before payout", () => {
     M.userModel.findById.mockResolvedValue(user({ kyc: { is_approved: false } }));
     const r = await payouts.request({ userId: U, amount: 2000 }, userService);
     expect(r.held_for_kyc).toBe(true);
-    expect(M.transactionModel.create.mock.calls[0][0].status).toBe("held_kyc");
+    const created = M.transactionModel.create.mock.calls[0][0];
+    expect((Array.isArray(created) ? created[0] : created).status).toBe("held_kyc");
     expect(paystack.initiateTransfer).not.toHaveBeenCalled();
     expect(userService.withdrawal).not.toHaveBeenCalled();
   });
@@ -86,7 +99,8 @@ describe("payout currency", () => {
     M.userModel.findById.mockResolvedValue(user());
     const r = await payouts.request({ userId: U, amount: 15000, currency: "USD", payee: "ada@payoneer.com" }, userService);
     expect(r.payout_amount).toBe(9.85);
-    expect(M.transactionModel.create.mock.calls[0][0].metadata).toMatchObject({ currency: "USD", rate: 1500, fee_pct: 1.5, manual: true, payee: "ada@payoneer.com" });
+    const created = M.transactionModel.create.mock.calls[0][0];
+    expect((Array.isArray(created) ? created[0] : created).metadata).toMatchObject({ currency: "USD", rate: 1500, fee_pct: 1.5, manual: true, payee: "ada@payoneer.com" });
   });
   test("currencies follow the worker's country", async () => {
     M.userModel.findById.mockResolvedValue(user({ country: "Ghana" }));
@@ -114,6 +128,10 @@ describe("cash-out options", () => {
     M.advertiserModel.findOne.mockResolvedValue({ _id: "adv1" });
     const r = await payouts.cashout(U, { kind: "credits", amount: 500 });
     expect(r.status).toBe("success");
-    expect(M.walletModel.findOneAndUpdate).toHaveBeenCalledWith({ advertiser_id: "adv1" }, { $inc: { balance: 500 }, $setOnInsert: { account: "Advertiser" } }, { upsert: true });
+    expect(M.walletModel.findOneAndUpdate).toHaveBeenCalledWith(
+      { advertiser_id: "adv1" },
+      { $inc: { balance: 500 }, $setOnInsert: { account: "Advertiser" } },
+      expect.objectContaining({ upsert: true, session: expect.anything() })
+    );
   });
 });

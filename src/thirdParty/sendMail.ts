@@ -10,6 +10,13 @@ const sendMail = async (options) => {
     .map(([name]) => name);
 
   if (missing.length) {
+    if (process.env.NODE_ENV === "development") {
+      const logger = require("../logger");
+      logger.info(`[DEV EMAIL] to=${options.email} subject="${options.subject}"`);
+      // eslint-disable-next-line no-console
+      console.info(`[DEV EMAIL] to=${options.email} | subject=${options.subject}\n${options.message}`);
+      return { mocked: true, id: "dev-local" };
+    }
     throw new Error(`Email configuration is missing: ${missing.join(", ")}`);
   }
 

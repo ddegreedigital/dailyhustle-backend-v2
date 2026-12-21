@@ -1,6 +1,7 @@
 const dataWork = require("../services/dataWork");
 const { sendResponse } = require("../utils/helpers");
 const { asyncControllerWrapper } = require("../utils/wrappers");
+const { AppError } = require("../middleware/error");
 const multer = require("multer");
 
 const one = multer({ storage: multer.memoryStorage(), limits: { fileSize: 3 * 1024 * 1024, files: 1 } }).single("file");
@@ -14,7 +15,7 @@ module.exports = {
   answer: asyncControllerWrapper(async (req, res) => sendResponse(200, "Saved.", await dataWork.answer(req.params.id, me(req), req.body || {}))(req, res)),
   consent: asyncControllerWrapper(async (req, res) => sendResponse(200, "Thank you.", await dataWork.consent(req.params.id, me(req)))(req, res)),
   upload: asyncControllerWrapper(async (req, res) => {
-    await new Promise<void>((ok, fail) => one(req, res, (e) => (e ? fail(e) : ok())));
+    await new Promise<void>((ok, fail) => one(req, res, (e) => (e ? fail(new AppError(400, e.code === "LIMIT_FILE_SIZE" ? "That file is too big (3 MB max)." : e.message)) : ok())));
     sendResponse(200, "Uploaded.", await dataWork.upload(req.params.id, me(req), req.file))(req, res);
   }),
   // Employers and staff

@@ -15,6 +15,7 @@ router.post("/users/:id/rate", isLoggedIn, p8.rateEmployer);
 router.post("/:id/rate/advertisers", isLoggedInAdvertiser, inWorkspace("submissions.review"), p8.rateWorker);
 router.get("/appeals/admins", isLoggedInAdmin, kit.listAppeals);
 router.post("/:id/appeal/admins", isLoggedInAdmin, kit.decideAppeal);
+router.get("/:id/admins", isLoggedInAdmin, taskProofController.adminReadSingle);
 router.post("/:id/bonus/advertisers", isLoggedInAdvertiser, inWorkspace("wallet.fund"), kit.bonus);
 
 router.get("/users", isLoggedIn, user.read);
@@ -26,6 +27,6 @@ router.get("/users/stats", isLoggedIn, user.stats);
 router.post("/", isLoggedIn, taskProofController.create);
 router.patch("/:id", isLoggedIn, employerWorkspace("submissions.review"), taskProofController.update);
 router.get("/", isLoggedIn, employerWorkspace("submissions.review"), taskProofController.read);
-router.get("/submission-stats", isLoggedIn, taskProofController.submissionStats);
+router.get("/submission-stats", isLoggedInAdmin, taskProofController.submissionStats);
 
 module.exports = router;

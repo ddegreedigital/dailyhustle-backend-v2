@@ -21,7 +21,7 @@ const TOTP = require("../utils/TOTP");
 const validation = require("./validation/auth");
 // const store = require("../models/db/redis");
 
-const salt_round = process.env.SALT_ROUND;
+const salt_round = Number(process.env.SALT_ROUND) || 10;
 const { asyncLibWrapper } = require("../utils/wrappers");
 const { notify, notifyOrThrow } = require("./notifications");
 const logger = require("../logger");
@@ -305,9 +305,9 @@ const lib = {
 
     let existingUser = null;
     if (user) {
-      existingUser = await (lib as Record<string, (id: unknown, sel: string) => Promise<unknown>>).userExist(user._id, "totp _id email temp");
+      existingUser = await app_config.Model.findById(user._id).select("totp _id email temp");
     } else {
-      params.identity = helpers.formatPhoneNumber(params.identity);
+      params.identifier = helpers.formatPhoneNumber(params.identifier);
       existingUser = await app_config.userExistFn(
         params.identifier,
         "totp _id email temp",
@@ -319,11 +319,11 @@ const lib = {
     }
 
     // Check if the user has a verification code
-    if (params.otp_type != existingUser.totp.type) {
+    if (params.otp_type != existingUser.totp?.type) {
       throw new AppError(400, "Invalid verification type.");
     }
 
-    if (!existingUser.totp.secret) {
+    if (!existingUser.totp?.secret) {
       throw new AppError(400, "User does not have a verification code.");
     }
 
@@ -431,11 +431,12 @@ const lib = {
       throw new AppError(500, "Unable to complete onboarding.");
     }
 
-    // Create wallet
-    await walletModel.create({
-      [app_config.account_field]: user._id,
-      account: app_config.wallet_account,
-    });
+    // Create wallet (idempotent on repeat onboarding calls)
+    await walletModel.findOneAndUpdate(
+      { [app_config.account_field]: user._id },
+      { $setOnInsert: { [app_config.account_field]: user._id, account: app_config.wallet_account } },
+      { upsert: true },
+    );
 
     if (referrer_id) {
       await referralModel.create({
@@ -484,8 +485,8 @@ const lib = {
       "-password",
     );
 
-    if (!existingUser && user !== null) {
-      throw new AppError(400, "Account does not exist");
+    if (!existingUser && (user !== null || params.otp_type !== "CREATE_ACCOUNT")) {
+      throw new AppError(404, "Account does not exist");
     }
 
     const generated_token = await TOTP.generate(6);
@@ -741,11 +742,11 @@ const lib = {
 
     //verify OTP
     // Check if the user has a verification code
-    if (existingUser.totp.type != "RESET_PASSWORD") {
+    if (existingUser.totp?.type != "RESET_PASSWORD") {
       throw new AppError(400, "Unable to reset password.");
     }
 
-    if (!existingUser.totp.secret) {
+    if (!existingUser.totp?.secret) {
       throw new AppError(400, "User does not have a verification code.");
     }
 

@@ -26,7 +26,7 @@ const taskProofController = {
     // Starting a task goes through the same checks as /tasks/start (campaign
     // approved and open, one slot per worker, slots claimed atomically).
     // Only these fields are taken from the request.
-    const { task_id, src, account_number, account_name, amount_deposited, referred_by } = req.body;
+    const { task_id, src, account_number, account_name, amount_deposited, referred_by } = req.body || {};
     if (!task_id) return sendResponse(400, "Task is required.")(req, res);
     const data = await TaskService.start({
       task_id,
@@ -129,8 +129,23 @@ const taskProofController = {
     sendResponse(200, "Successfully.", data)(req, res);
   }),
 
+  adminReadSingle: asyncControllerWrapper(async (req, res) => {
+    const mongoose = require("mongoose");
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return sendResponse(404, "Submission not found.")(req, res);
+    }
+    const { taskProofModel } = require("../../models");
+    const doc = await taskProofModel
+      .findById(req.params.id)
+      .populate("user_id", "first_name last_name username email")
+      .populate("task_id", "title category sub_category reward slots advertiser_id")
+      .lean();
+    if (!doc) return sendResponse(404, "Submission not found.")(req, res);
+    return sendResponse(200, "Successfully.", doc)(req, res);
+  }),
+
   adminApproval: asyncControllerWrapper(async (req, res) => {
-    const { admin_approval_status } = req.body;
+    const { admin_approval_status } = req.body || {};
     const { id } = req.params;
 
     const data = await TaskProofService.adminApproval({ id, admin_approval_status });

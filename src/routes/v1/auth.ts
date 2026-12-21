@@ -1,5 +1,5 @@
 const router = require("express").Router();
-const { isLoggedIn, createAuthRateLimiter } = require("../../middleware/auth");
+const { isLoggedIn, isLoggedInAdvertiser, createAuthRateLimiter } = require("../../middleware/auth");
 const authController = require("../../controllers/auth");
 const admin = require("../../controllers/auth/admin");
 const user = require("../../controllers/auth/user");
@@ -24,7 +24,7 @@ router.post(
   authLimiter,
   advertiser.validateRegistrationToken
 );
-router.post("/advertisers/onboarding", isLoggedIn, advertiser.onboarding);
+router.post("/advertisers/onboarding", isLoggedInAdvertiser, advertiser.onboarding);
 router.post("/advertisers/oauth-login", authLimiter, advertiser.oauthLogin);
 router.post("/advertisers/verify-username", authLimiter, advertiser.verifyUsername);
 router.post("/advertisers/send-otp", otpLimiter, advertiser.sendOTP);

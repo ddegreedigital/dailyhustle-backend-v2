@@ -12,7 +12,7 @@ const validation = require("./validation/task");
 const BaseService = require("./base");
 const helpers = require("../utils/helpers");
 const { asyncLibWrapper, wrapper } = require("../utils/wrappers");
-const { AppError } = require("../middleware/error");
+const { AppError, formatValidationMessage } = require("../middleware/error");
 const notificationService = require("./notifications");
 const taskProofService = require("./taskProof");
 const trailService = require("./trails");
@@ -293,6 +293,32 @@ class TaskService extends BaseService {
       params.countries = [...new Set(params.countries.map((c) => String(c).trim()).filter(Boolean))].slice(0, 60);
     }
 
+    // Normalize duration strings (e.g. "60 minutes", "7 days") to the task schema enum
+    const VALID_DURATIONS = [
+      "Less than 1 minute",
+      "1-5 minutes",
+      "5-10 minutes",
+      "10-30 minutes",
+      "30-60 minutes",
+      "More than 1 hour",
+    ];
+    if (params.min_duration && !VALID_DURATIONS.includes(params.min_duration)) {
+      const raw = String(params.min_duration).toLowerCase();
+      const num = parseFloat(raw);
+      if (/day|hour|hr/.test(raw) || (Number.isFinite(num) && num > 60)) {
+        params.min_duration = "More than 1 hour";
+      } else if (Number.isFinite(num)) {
+        params.min_duration =
+          num < 1 ? "Less than 1 minute" :
+          num <= 5 ? "1-5 minutes" :
+          num <= 10 ? "5-10 minutes" :
+          num <= 30 ? "10-30 minutes" :
+          "30-60 minutes";
+      } else {
+        params.min_duration = "30-60 minutes";
+      }
+    }
+
     let doc;
 
     if (isAdvertiser) {
@@ -352,8 +378,11 @@ class TaskService extends BaseService {
         });
       } catch (err) {
         if (err instanceof AppError) throw err;
+        if (err && err.name === "ValidationError") {
+          throw new AppError(400, formatValidationMessage(err));
+        }
         logger.error(err);
-        throw new AppError(500, "Failed to process wallet transactions.");
+        throw new AppError(500, "We couldn't complete your campaign payment right now. No money was taken from your wallet — please try again.");
       } finally {
         await session.endSession();
       }
@@ -538,6 +567,25 @@ class TaskService extends BaseService {
         ...(typeof params?.amount_deposited !== "undefined" && { amount_deposited: params.amount_deposited }),
         user: { _id: user_id, type: "User" },
       });
+    } else if (src && taskProof.approval_status === "resubmit") {
+      taskProof = await taskProofModel.findByIdAndUpdate(
+        taskProof._id,
+        {
+          $set: {
+            src,
+            submission_progress: "UPLOADED_PROOF",
+            approval_status: "pending",
+            advertiser_approval_status: "pending",
+            submitted_at: new Date(),
+          },
+          $unset: {
+            rejection_reason: "",
+            advertiser_rejection_reason: "",
+            admin_rejection_reason: "",
+          },
+        },
+        { new: true },
+      );
     }
 
     // Closed reviews: each worker gets the option matching their place in line.
@@ -824,17 +872,24 @@ class TaskService extends BaseService {
   });
 
   getUserTasks = asyncLibWrapper(async (params) => {
-    const { user_id, type, pageNo = 1, limitNo = 10, search } = params;
+    const { user_id, type, pageNo = 1, search } = params;
+    const limitNo = params.limitNo ?? (type === "available" ? 50 : 10);
 
     let pipeline = [];
 
     if (type === "available") {
+      const visibility = await trust.visibilityFilter(user_id);
+      const pacingFilter = pacing.listFilter ? pacing.listFilter() : {};
       pipeline = [
         {
           $match: {
             status: true,
             completion_status: "Active",
             admin_approval_status: "approved",
+            is_archived: { $ne: true },
+            closed_at: null,
+            ...visibility,
+            ...pacingFilter,
           },
         },
         {
@@ -865,7 +920,7 @@ class TaskService extends BaseService {
           $match: {
             $or: [
               { userProof: { $size: 0 } },
-              { category: "Bank App Download (Special)" },
+              { category: { $regex: /Special|Bank Account Opening|FMCG/i } },
             ],
           },
         },
@@ -1941,6 +1996,17 @@ class TaskService extends BaseService {
           total_submissions: 1,
           admin_approval_status: 1,
           admin_rejection_reason: 1,
+          political: 1,
+          ugc: 1,
+          fmcg: 1,
+          bank: 1,
+          creative: 1,
+          data: 1,
+          exceptions: 1,
+          is_admin_created: 1,
+          closed_at: 1,
+          refunded_amount: 1,
+          bundle_rule: 1,
         },
       },
     ];

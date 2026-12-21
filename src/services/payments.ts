@@ -55,11 +55,19 @@ class PaymentService {
   });
 
   verifyPayment = asyncLibWrapper(async (params) => {
-    const { reference } = params;
+    const { reference, advertiser_id } = params;
 
     // Find transaction
     const transaction = await transactionModel.findOne({ reference });
-    if (!transaction) throw new AppError(404, "Transaction not found");
+    if (!transaction) throw new AppError(404, "We couldn't find that payment record.");
+
+    if (
+      advertiser_id &&
+      transaction.advertiser_id &&
+      String(transaction.advertiser_id) !== String(advertiser_id)
+    ) {
+      throw new AppError(403, "You are not allowed to access this transaction.");
+    }
 
     if (transaction.status === "success") {
       return { message: "Transaction already processed", transaction };
@@ -69,20 +77,29 @@ class PaymentService {
     const paystackResponse = await paystack.verifyTransaction(reference);
 
     if (!paystackResponse.status) {
-      throw new AppError(400, "Payment verification failed");
+      throw new AppError(400, "We couldn't confirm your payment. Please try again or contact support with your payment reference.");
     }
 
     const { data } = paystackResponse;
 
     if (data.status === "success") {
       await this._processSuccessfulPayment(transaction, data);
-      return { message: "Payment verified successfully", transaction };
+      const updatedTransaction = await transactionModel.findById(transaction._id);
+      return {
+        message: "Payment verified successfully",
+        transaction: updatedTransaction || transaction,
+      };
     } else {
       await transactionModel.findByIdAndUpdate(transaction._id, {
-        status: "failed",
-        gateway_response: data.gateway_response,
+        $set: {
+          status: "failed",
+          "metadata.gateway_response": data.gateway_response,
+        },
       });
-      throw new AppError(400, "Payment failed");
+      throw new AppError(
+        400,
+        `Your payment didn't go through${data.gateway_response ? ` (${data.gateway_response})` : ""}. No money was added to your wallet.`
+      );
     }
   });
 
@@ -416,12 +433,18 @@ class PaymentService {
             { session },
           );
 
-          // Deduct from admin wallet and credit user wallet
-          await walletModel.findByIdAndUpdate(
-            adminWallet._id,
+          // Deduct from admin wallet atomically with balance guard and credit user wallet
+          const debitedAdmin = await walletModel.findOneAndUpdate(
+            { _id: adminWallet._id, balance: { $gte: rewardAmount } },
             { $inc: { balance: -rewardAmount } },
-            { session },
+            { session, new: true },
           );
+          if (!debitedAdmin) {
+            throw new AppError(
+              400,
+              "Insufficient admin wallet balance to approve this task",
+            );
+          }
 
           await walletModel.findOneAndUpdate(
             { user_id: doc.user_id },
@@ -436,32 +459,34 @@ class PaymentService {
           );
 
           await session.commitTransaction();
-
-          // Pay whoever shared this special task's link (own catch so it can
-          // never affect the payout that has already been committed).
-          await referralService
-            .awardTaskLinkReward(doc, task)
-            .catch((err) => logger.error(err));
-
-          // Award referral points after successful operation
-          await referralService.awardReferralPoints(doc.user_id, {
-            category: task.category,
-            title: task.title,
-            rewardAmount,
-          });
-
-          // top up bonus claimed
-          await this.transferBonus({
-            user_id: doc.user_id,
-            amount: rewardAmount,
-          });
         } catch (error) {
           logger.error(error);
-          await session.abortTransaction();
+          if (session.inTransaction()) {
+            await session.abortTransaction();
+          }
+          if (error instanceof AppError) throw error;
           throw new AppError(500, "Failed to process task payout.");
         } finally {
           session.endSession();
         }
+
+        // Best-effort post-commit side effects: never abort or fail a committed payout.
+        await referralService
+          .awardTaskLinkReward(doc, task)
+          .catch((err) => logger.error(err));
+
+        await referralService
+          .awardReferralPoints(doc.user_id, {
+            category: task.category,
+            title: task.title,
+            rewardAmount,
+          })
+          .catch((err) => logger.error(err));
+
+        await this.transferBonus({
+          user_id: doc.user_id,
+          amount: rewardAmount,
+        }).catch((err) => logger.error(err));
       }
     }
   };
@@ -540,11 +565,17 @@ class PaymentService {
         );
       }
 
-      await walletModel.findByIdAndUpdate(
-        adminWallet._id,
+      const debitedAdmin = await walletModel.findOneAndUpdate(
+        { _id: adminWallet._id, balance: { $gte: totalAmount } },
         { $inc: { balance: -totalAmount } },
-        { session },
+        { session, new: true },
       );
+      if (!debitedAdmin) {
+        throw new AppError(
+          400,
+          `Insufficient admin wallet balance to approve ${docs.length} submission${docs.length !== 1 ? "s" : ""}. Required: ${totalAmount}.`,
+        );
+      }
 
       await taskModel.findByIdAndUpdate(
         task._id,
@@ -555,7 +586,10 @@ class PaymentService {
       await session.commitTransaction();
     } catch (error) {
       logger.error(error);
-      await session.abortTransaction();
+      if (session.inTransaction()) {
+        await session.abortTransaction();
+      }
+      if (error instanceof AppError) throw error;
       throw new AppError(500, "Failed to process bulk task payout.");
     } finally {
       session.endSession();

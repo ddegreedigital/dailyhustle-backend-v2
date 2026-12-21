@@ -27,13 +27,22 @@ const lib = {
         logger.info('Reconnecting to Redis...');
       });
       
-      // Wait for connection to be ready
-      await new Promise<void>((resolve) => {
+      // Wait for connection to be ready with a timeout so worker/server never hang
+      await new Promise<void>((resolve, reject) => {
         if (redisClient.status === 'ready') {
           resolve();
-        } else {
-          redisClient.once('ready', resolve);
+          return;
         }
+        const timeoutMs = Number(process.env.REDIS_CONNECT_TIMEOUT_MS) || 5000;
+        const onReady = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+        const timer = setTimeout(() => {
+          redisClient?.removeListener('ready', onReady);
+          reject(new Error(`Redis connection timed out after ${timeoutMs}ms`));
+        }, timeoutMs);
+        redisClient.once('ready', onReady);
       });
       
       return redisClient;

@@ -1,12 +1,13 @@
 const ugc = require("../services/ugc");
 const { sendResponse } = require("../utils/helpers");
 const { asyncControllerWrapper } = require("../utils/wrappers");
+const { AppError } = require("../middleware/error");
 const multer = require("multer");
 
 // A draft or final: one video (up to 200 MB) and up to 10 photos; utils/ugc.js checks each.
 const many = multer({ storage: multer.memoryStorage(), limits: { fileSize: 200 * 1024 * 1024, files: 11 } }).array("files", 11);
 const one = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } }).single("file");
-const run = (mw, req, res) => new Promise<void>((ok, fail) => mw(req, res, (e) => (e ? fail(Object.assign(e, { statusCode: 400, message: e.code === "LIMIT_FILE_SIZE" ? "That file is too big." : e.code === "LIMIT_FILE_COUNT" || e.code === "LIMIT_UNEXPECTED_FILE" ? "Too many files." : e.message })) : ok())));
+const run = (mw, req, res) => new Promise<void>((ok, fail) => mw(req, res, (e) => (e ? fail(new AppError(400, e.code === "LIMIT_FILE_SIZE" ? "That file is too big." : e.code === "LIMIT_FILE_COUNT" || e.code === "LIMIT_UNEXPECTED_FILE" ? "Too many files." : e.message)) : ok())));
 const me = (req) => req.user.currentUser;
 const actor = (req, type) => ({ type, _id: me(req)._id });
 const parseList = (v) => {
@@ -21,7 +22,7 @@ const ok = (msg, fn) => asyncControllerWrapper(async (req, res) => sendResponse(
 
 module.exports = {
   // Creators
-  apply: ok("Application sent.", (req) => ugc.apply(req.params.id, me(req), { pitch: req.body.pitch, portfolio: parseList(req.body.portfolio), consent: parseObj(req.body.consent) })),
+  apply: ok("Application sent.", (req) => ugc.apply(req.params.id, me(req), { pitch: (req.body || {}).pitch, portfolio: parseList((req.body || {}).portfolio), consent: parseObj((req.body || {}).consent) })),
   mine: ok("OK.", (req) => ugc.mine(req.params.id, me(req))),
   withdraw: ok("Withdrawn.", (req) => ugc.withdraw(req.params.id, me(req))),
   address: ok("Address saved.", (req) => ugc.address(req.params.id, me(req), req.body || {})),

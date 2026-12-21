@@ -79,6 +79,10 @@ class NotificationBroadcastService extends BaseService {
     //   params.status = "Active";
     // }
 
+    if (params.status === "Ended") {
+      params.is_active = false;
+    }
+
     const update_query = this.model.findByIdAndUpdate(
       params.id,
       { $set: params },

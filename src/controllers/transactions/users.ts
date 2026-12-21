@@ -9,7 +9,9 @@ const userTransactionController = {
   readAll: asyncControllerWrapper(async (req, res) => {
     const params = req.sanitizedQuery;
     params["user_id"] = req.user.currentUser._id;
-    params["status"] = { $in: ["success", "failed"] };
+    if (!params["status"]) {
+      params["status"] = { $in: ["success", "failed", "pending", "held_kyc", "cancelled"] };
+    }
 
     const data = await transactionService.read(params);
     sendResponse(200, "Successfully", data[0])(req, res);

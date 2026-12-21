@@ -1,5 +1,4 @@
 const logger = require("./index");
-const { logUser } = require("../middleware/auth");
 
 const SENSITIVE_FIELDS = [
   "password",
@@ -110,7 +109,7 @@ const unifiedLogger = (req, res, next) => {
         "x-forwarded-for": safeGet(() => req.get("x-forwarded-for")),
       });
 
-      const { user_id } = safeGet(() => logUser(req), { user_id: null });
+      const user_id = safeGet(() => req.user?.currentUser?._id || null, null);
 
       const responseBodyString = JSON.stringify(sanitizedResponseBody);
       const truncatedResponseBody =

@@ -147,6 +147,7 @@ const myTransfers = async (advertiser_id) => {
 };
 
 const cancelTransfer = async (advertiser_id, id) => {
+  if (!mongoose.isValidObjectId(id)) throw new AppError(404, "Invoice not found.");
   const d = await fundingRequestModel.findOneAndUpdate({ _id: id, advertiser_id, status: "awaiting_payment" }, { $set: { status: "cancelled" } }, { new: true });
   if (!d) throw new AppError(400, "This invoice can't be cancelled.");
   return d;

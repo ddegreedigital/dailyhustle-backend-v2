@@ -4,7 +4,12 @@
  * @module utils/wrappers
  */
 
-const { AppError } = require("../middleware/error");
+const {
+  AppError,
+  formatDuplicateKeyMessage,
+  formatValidationMessage,
+  DEFAULT_SERVER_MESSAGE,
+} = require("../middleware/error");
 const logger = require("../logger");
 
 //error codes
@@ -52,16 +57,18 @@ const wrappers = {
         }
         // Handle Mongo duplicate key error specifically
         if (error.code === DUPLICATE_KEY_ERROR_CODE) {
-          // Extract duplicate key info from error message if needed
-          // This is a simple message, can be enhanced
           logger.error(error);
-
-          const message =
-            "Duplicate error: resource already exists with the same values";
-          throw new AppError(409, message); // 409 Conflict is appropriate here
+          throw new AppError(409, formatDuplicateKeyMessage(error));
+        }
+        if (error.name === "ValidationError") {
+          logger.error(error);
+          throw new AppError(400, formatValidationMessage(error));
+        }
+        if (error.name === "CastError") {
+          throw new AppError(400, "The item reference provided is invalid.");
         }
         logger.error("Unexpected error in library function:", error);
-        throw new AppError(500, "Internal Server Error");
+        throw new AppError(500, DEFAULT_SERVER_MESSAGE);
       }
     };
   },

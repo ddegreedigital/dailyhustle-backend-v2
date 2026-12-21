@@ -1,10 +1,11 @@
 const political = require("../services/political");
 const { sendResponse } = require("../utils/helpers");
 const { asyncControllerWrapper } = require("../utils/wrappers");
+const { AppError } = require("../middleware/error");
 const multer = require("multer");
 
 const one = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } }).single("letter");
-const parse = (req, res) => new Promise<void>((ok, fail) => one(req, res, (e) => (e ? fail(Object.assign(e, { statusCode: 400, message: e.code === "LIMIT_FILE_SIZE" ? "The letter must be 10 MB or smaller." : e.message })) : ok())));
+const parse = (req, res) => new Promise<void>((ok, fail) => one(req, res, (e) => (e ? fail(new AppError(400, e.code === "LIMIT_FILE_SIZE" ? "The letter must be 10 MB or smaller." : e.message)) : ok())));
 const me = (req) => req.user.currentUser;
 const ok = (msg, fn) => asyncControllerWrapper(async (req, res) => sendResponse(200, msg, await fn(req))(req, res));
 

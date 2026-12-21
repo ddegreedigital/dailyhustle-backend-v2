@@ -27,7 +27,7 @@ const complete = async ({ system, user, maxTokens = 1500 }) => {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5",
+        model: process.env.ANTHROPIC_MODEL || "claude-haiku-4-5-20251001",
         max_tokens: maxTokens,
         system,
         messages: [{ role: "user", content: user }],

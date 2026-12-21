@@ -9,14 +9,15 @@ const redis = {
       if (environment === "test") return;
 
       const client = redisConnection.getClient();
-      if (!client) {
-        logger.warn("Redis client not available, skipping session storage");
+      if (!client || client.status !== "ready") {
+        logger.warn("Redis client not ready, skipping session storage");
         return;
       }
 
       const key = `session:${user.type.toLowerCase()}-${user.id}`;
+      const ttl = Number(process.env.REDIS_USER_SESSION_TIME) || 60 * 60 * 24 * 30;
 
-      await client.set(key, token, "EX", process.env.REDIS_USER_SESSION_TIME);
+      await client.set(key, token, "EX", ttl);
     } catch (error) {
       logger.error("Error storing session on redis:", error);
     }
@@ -27,9 +28,9 @@ const redis = {
       // if (environment === "development" || environment === "uat") return true;
 
       const client = redisConnection.getClient();
-      if (!client) {
+      if (!client || client.status !== "ready") {
         logger.warn(
-          "Redis client not available, skipping session verification",
+          "Redis client not ready, skipping session verification",
         );
         return true; // Allow access if Redis is down
       }
@@ -49,8 +50,8 @@ const redis = {
       if (environment === "test") return;
 
       const client = redisConnection.getClient();
-      if (!client) {
-        logger.warn("Redis client not available, skipping session deletion");
+      if (!client || client.status !== "ready") {
+        logger.warn("Redis client not ready, skipping session deletion");
         return;
       }
 
@@ -67,8 +68,8 @@ const redis = {
       if (environment === "test") return;
 
       const client = redisConnection.getClient();
-      if (!client) {
-        logger.warn("Redis client not available, fetching from DB");
+      if (!client || client.status !== "ready") {
+        logger.warn("Redis client not ready, fetching from DB");
         return fetchDB();
       }
 
@@ -95,13 +96,13 @@ const redis = {
       if (environment === "test") return;
 
       const client = redisConnection.getClient();
-      if (!client) {
-        logger.warn("Redis client not available, skipping rate limiting");
+      if (!client || client.status !== "ready") {
+        logger.warn("Redis client not ready, skipping rate limiting");
         return true; // Allow request if Redis is down
       }
 
-      const limit = process.env.REDIS_REQUEST_RATE_LIMIT;
-      const seconds = process.env.REDIS_REQUEST_RATE_LIMIT_TIME_WINDOW;
+      const limit = Number(process.env.REDIS_REQUEST_RATE_LIMIT) || 120;
+      const seconds = Number(process.env.REDIS_REQUEST_RATE_LIMIT_TIME_WINDOW) || 60;
 
       const key = `rate_limit:${user_id}`;
       const count = await client.incr(key);

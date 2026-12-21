@@ -18,12 +18,14 @@ const authController = {
    * @param {Object} req.body - User registration data
    */
   register: asyncControllerWrapper(async (req, res) => {
+    req.body = req.body || {};
     req.body.app = "user";
     await authService.register(req.body);
     sendResponse(201, "Successful.")(req, res);
   }),
 
   validateRegistrationToken: asyncControllerWrapper(async (req, res) => {
+    req.body = req.body || {};
     req.body.app = "user";
     const data = await authService.validateRegistrationToken(req.body);
     if (data?.token) {
@@ -33,18 +35,21 @@ const authController = {
   }),
 
   sendOTP: asyncControllerWrapper(async (req, res) => {
+    req.body = req.body || {};
     req.body.app = "user";
     await authService.sendOTP(req.body);
     sendResponse(200, "Successful.")(req, res);
   }),
 
   verifyOTP: asyncControllerWrapper(async (req, res) => {
+    req.body = req.body || {};
     req.body.app = "user";
     await authService.verifyOTP(req.body);
     sendResponse(200, "Successful.")(req, res);
   }),
 
   verifyUsername: asyncControllerWrapper(async (req, res) => {
+    req.body = req.body || {};
     req.body.app = "user";
     const data = await authService.verifyUsername(req.body);
     sendResponse(200, "Successful.", data)(req, res);
@@ -56,6 +61,7 @@ const authController = {
    * @param {Object} req.body - Should contain email and password
    */
   login: asyncControllerWrapper(async (req, res) => {
+    req.body = req.body || {};
     req.body.app = "user";
     const data = await authService.login(req.body);
     if (data?.token) {
@@ -70,6 +76,7 @@ const authController = {
    * @param {Object} req.body - Should contain new password and token
    */
   resetPassword: asyncControllerWrapper(async (req, res) => {
+    req.body = req.body || {};
     req.body.app = "user";
     await authService.resetPassword(req.body);
     sendResponse(200, "Password reset successfully")(req, res);
@@ -81,6 +88,7 @@ const authController = {
    * @param {Object} req.body - Should contain firebase_token
    */
   oauthLogin: asyncControllerWrapper(async (req, res) => {
+    req.body = req.body || {};
     req.body.app = "user";
     const authData = await authService.oauthLogin(req.body);
     if (authData?.token) {
@@ -105,6 +113,7 @@ const authController = {
   }),
 
   claimBonus: asyncControllerWrapper(async (req, res) => {
+    req.body = req.body || {};
     req.body.user_id = req.user.currentUser._id.toString();
     await authService.claimBonus(req.body);
     sendResponse(200, "Bonus claimed successfully")(req, res);

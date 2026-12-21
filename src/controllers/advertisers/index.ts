@@ -16,7 +16,7 @@ const advertiserController = {
    * Get all advertisers
    */
   readAll: asyncControllerWrapper(async (req, res) => {
-    const advertisers = await advertiserService.readAll();
+    const advertisers = await advertiserService.read(req.sanitizedQuery || {});
     sendResponse(200, "Advertisers retrieved successfully", advertisers)(req, res);
   }),
 
@@ -26,7 +26,7 @@ const advertiserController = {
   readSingle: asyncControllerWrapper(async (req, res) => {
     const advertiser = await advertiserService.readSingle(
       { id: req.user.currentUser._id },
-      "-temp"
+      "-temp -totp -password"
     );
     sendResponse(200, "Successfully", advertiser)(req, res);
   }),

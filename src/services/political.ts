@@ -118,10 +118,13 @@ const svc = {
         closed += 1;
       } catch (e) { logger.error(e); }
     }
-    const purged = await taskProofModel.updateMany(
-      { "location.lat": { $exists: true }, approval_status: { $in: ["approved", "rejected", "expired"] }, updatedAt: { $lte: new Date(now.getTime() - rules.LOCATION_KEEP_DAYS * 864e5) } },
-      { $unset: { "location.lat": "", "location.lng": "", "location.accuracy_m": "" } },
-    );
+    const politicalTaskIds = (await taskModel.find({ category: rules.CATEGORY }).select("_id").lean()).map((t) => t._id);
+    const purged = politicalTaskIds.length
+      ? await taskProofModel.updateMany(
+          { task_id: { $in: politicalTaskIds }, "location.lat": { $exists: true }, approval_status: { $in: ["approved", "rejected", "expired"] }, updatedAt: { $lte: new Date(now.getTime() - rules.LOCATION_KEEP_DAYS * 864e5) } },
+          { $unset: { "location.lat": "", "location.lng": "", "location.accuracy_m": "" } },
+        )
+      : { modifiedCount: 0, nModified: 0 };
     return { closed, purged: purged.modifiedCount || purged.nModified || 0 };
   },
 };

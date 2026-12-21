@@ -360,7 +360,9 @@ const round2 = (n) => Math.round(n * 100) / 100;
  * The rate comes from Settings (loaded with the Platform builder data);
  * VAT_PCT is only the starting value.
  */
-let VAT_RATE = Number.isFinite(Number(process.env.VAT_PCT)) ? Number(process.env.VAT_PCT) / 100 : 0.075;
+const rawEnvVat = process.env.VAT_PCT;
+const parsedEnvVat = typeof rawEnvVat !== "undefined" && String(rawEnvVat).trim() !== "" ? Number(rawEnvVat) : NaN;
+let VAT_RATE = Number.isFinite(parsedEnvVat) && parsedEnvVat >= 0 && parsedEnvVat <= 25 ? parsedEnvVat / 100 : 0.075;
 const setVatPct = (pct) => { const n = Number(pct); if (Number.isFinite(n) && n >= 0 && n <= 25) VAT_RATE = n / 100; };
 const vatPct = () => round2(VAT_RATE * 100);
 

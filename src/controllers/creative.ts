@@ -1,11 +1,12 @@
 const creative = require("../services/creative");
 const { sendResponse } = require("../utils/helpers");
 const { asyncControllerWrapper } = require("../utils/wrappers");
+const { AppError } = require("../middleware/error");
 const multer = require("multer");
 
 // Up to 80 MB (short videos); each kind has its own smaller limit in utils/creative.js.
 const one = multer({ storage: multer.memoryStorage(), limits: { fileSize: 80 * 1024 * 1024, files: 1 } }).single("file");
-const parse = (req, res) => new Promise<void>((ok, fail) => one(req, res, (e) => (e ? fail(Object.assign(e, { statusCode: 400, message: e.code === "LIMIT_FILE_SIZE" ? "That file is too big." : e.message })) : ok())));
+const parse = (req, res) => new Promise<void>((ok, fail) => one(req, res, (e) => (e ? fail(new AppError(400, e.code === "LIMIT_FILE_SIZE" ? "That file is too big." : e.message)) : ok())));
 const me = (req) => req.user.currentUser;
 const actor = (req, type) => ({ type, _id: me(req)._id });
 const consentOf = (b) => {

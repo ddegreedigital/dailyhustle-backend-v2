@@ -1,5 +1,5 @@
 const router = require("express").Router();
-const { isLoggedIn, isLoggedInAdmin } = require("../../middleware/auth");
+const { isLoggedIn, isLoggedInAdvertiser, isLoggedInAdmin } = require("../../middleware/auth");
 const notificationController = require("../../controllers/notifications");
 const userNotificationController = require("../../controllers/notifications/users");
 const advertiserNotificationController = require("../../controllers/notifications/advertisers");
@@ -23,10 +23,10 @@ router.get(
 );
 
 // Advertiser notification routes
-router.get("/advertisers", isLoggedIn, advertiserNotificationController.read);
+router.get("/advertisers", isLoggedInAdvertiser, advertiserNotificationController.read);
 router.get(
   "/advertisers/unread-count",
-  isLoggedIn,
+  isLoggedInAdvertiser,
   advertiserNotificationController.unreadCount,
 );
 

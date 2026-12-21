@@ -115,6 +115,7 @@ module.exports.setAppParam = (req, res, next) => {
     const base_url = req.baseUrl.split("/");
 
     // the app name should be the third segment in /api/v1/{app}
+    req.body = req.body || {};
     req.body.app = base_url[3];
 
     next();

@@ -7,10 +7,7 @@ const db_url = process.env.DATABASE_URL;
 // Create connection to mongoDb
 const createDbConnection = () => {
   mongoose
-    .connect(db_url, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    })
+    .connect(db_url)
     .then(async () => {
       logger.info("Database connected");
       // Wallet, campaign and payout changes use transactions, which MongoDB

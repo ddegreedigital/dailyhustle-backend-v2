@@ -531,6 +531,9 @@ class TaskProofService extends BaseService {
 
   submissionStats = asyncLibWrapper(async (params) => {
     const { task_id } = params;
+    if (!task_id || !mongoose.isValidObjectId(task_id)) {
+      throw new AppError(400, "Invalid task ID.");
+    }
 
     const pipeline = [
       {

@@ -115,7 +115,7 @@ const taskController = {
   readSingle: asyncControllerWrapper(async (req, res) => {
     const data = await TaskService.readSingle(
       req.params,
-      "title description status instructions category sub_category review_type reward.currency reward.amount_per_worker slots.max slots.used task_site createdAt updatedAt approval.mode task_site attachment min_duration complexity_rating workflow screening.questions screening.pass_pct audience schedule advertiser_id creative data political ugc bank bundle_id bundle_step bundle_rule",
+      "title description status instructions category sub_category review_type reward.currency reward.amount_per_worker slots.max slots.used task_site createdAt updatedAt approval.mode approval.num_days attachment min_duration complexity_rating workflow screening.questions screening.pass_pct audience schedule advertiser_id creative data political ugc fmcg bank bundle_id bundle_step bundle_rule",
     );
     // The employer's record (stars, approval rate, review speed) for workers.
     let out = data && data.toObject ? data.toObject() : data;

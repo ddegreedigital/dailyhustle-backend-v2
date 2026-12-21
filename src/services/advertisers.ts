@@ -281,7 +281,7 @@ class AdvertiserService extends BaseService {
 
     const userWallet = await walletModel.findOne({ advertiser_id });
 
-    return { balance: userWallet.balance, currency: userWallet.currency };
+    return { balance: userWallet?.balance ?? 0, currency: userWallet?.currency || "NGN" };
   });
 
   // Example usage of update with selectFields parameter

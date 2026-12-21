@@ -26,7 +26,9 @@ const kyc = require("./v1/kyc");
 
 router.use("/v1/users/health", health);
 
-router.use("/v1/example", example);
+if (process.env.NODE_ENV !== "production") {
+  router.use("/v1/example", example);
+}
 router.use("/v1/users", users);
 router.use("/v1/health", health);
 router.use("/v1/auths", auths);
