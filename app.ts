@@ -23,8 +23,9 @@ if (environment === "production") {
 
 const app = express();
 
-// Security headers (HSTS, CSP, no-sniff, frame-ancestors 'none', no-referrer)
+// Security headers & CORS first so every response (including preflight and early parse/body errors) has CORS headers
 app.use(security.headers());
+app.use(security.corsPolicy());
 
 // Bank referral reports can be large (up to 20,000 rows); allow 3 MB on that
 // route only. Everything else keeps the default limit below.
@@ -57,8 +58,6 @@ if (environment == "development") {
 } else {
   app.use(unifiedLogger);
 }
-
-app.use(security.corsPolicy());
 
 // adjust dates timezone
 // app.use(gateway());
