@@ -9,6 +9,8 @@
  * Redis is used when available so limits hold across servers; otherwise an
  * in-memory counter keeps each server protected on its own.
  */
+import type { NextFunction, Request, Response } from "express";
+
 const helmet = require("helmet");
 const cors = require("cors");
 const { AppError } = require("./error");
@@ -127,7 +129,7 @@ interface AuthLimitOptions {
  */
 const authLimit =
   ({ name, perIp = 20, perAccount = 5, windowSec = 15 * 60 }: AuthLimitOptions) =>
-  async (req: any, res: any, next: any) => {
+  async (req: Request, res: Response, next: NextFunction) => {
     try {
       if (env() === "test") return next();
       const ipN = await hit(`auth:${name}:ip:${req.ip}`, windowSec);

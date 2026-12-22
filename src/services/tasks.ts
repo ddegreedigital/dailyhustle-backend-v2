@@ -1690,7 +1690,10 @@ class TaskService extends BaseService {
     };
   }
 
-  _reviewTextFor = async (task: any, proof: any) => {
+  _reviewTextFor = async (
+    task: { _id?: unknown; closed_review_options?: string[] },
+    proof: { _id?: unknown; closed_review_option?: string | null; createdAt?: Date } | null
+  ) => {
     if (!proof) return null;
     if (proof.closed_review_option) return proof.closed_review_option;
     const index = await taskProofModel.countDocuments({
