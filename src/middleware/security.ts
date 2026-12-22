@@ -69,6 +69,7 @@ const corsPolicy = () =>
       "Authorization",
       "x-access-token",
       "x-api-key",
+      "x-dh-app",
       "X-Requested-With",
       "Idempotency-Key",
     ],
