@@ -115,6 +115,11 @@ const taskProofModel = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    // Closed review text locked to this worker's entry (recycled only if expired).
+    closed_review_option: {
+      type: String,
+      default: null,
+    },
     // Normalised emails, phones, accounts and usernames in this proof, so the
     // same one can't be used twice on a task.
     identifiers: {

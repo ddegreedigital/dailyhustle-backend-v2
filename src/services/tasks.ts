@@ -37,6 +37,7 @@ const dataWork = require("./dataWork");
 const BANK_MAX_WAITING = 50;
 const SETTLE_DAYS = 90;
 const BUNDLE = require("../utils/bundleKey");
+const reviewFlow = require("../utils/reviewFlow");
 const webhooks = require("./webhooks");
 
 class TaskService extends BaseService {
@@ -207,10 +208,23 @@ class TaskService extends BaseService {
     // The current employer app sends only approval.mode; keep that choice.
     const wfIn = { ...(params.approval?.mode && { review: params.approval.mode }), ...(params.workflow || {}) };
     params.workflow = workflows.resolve(params.category, wfIn, { admin: !isAdvertiser });
+    // Reviews: the steps workers see depend on the kind (Open: write your
+    // own; Closed: copy the text you are given).
+    if (params.category === "Review") {
+      params.review_type = reviewFlow.kind(params);
+      params.workflow = { ...params.workflow, steps: reviewFlow.stepsFor(params) };
+    }
     // A closed review needs one review text per worker.
     if (params.review_type === "Closed") {
-      const opts = Array.isArray(params.closed_review_options) ? params.closed_review_options.filter((o) => String(o || "").trim()) : [];
-      if (opts.length < workers) throw new AppError(400, `A closed review needs one review text per worker: ${workers} needed, ${opts.length} given.`);
+      // Trimmed, with repeats removed: every worker must get a different text.
+      const opts = reviewFlow.tidy(params.closed_review_options);
+      if (opts.some((o: string) => o.length > 4000)) {
+        throw new AppError(400, "Each review text must be 4,000 characters or fewer.");
+      }
+      params.closed_review_options = opts;
+      // Exactly one review per worker: as many workers as reviews.
+      const bad = reviewFlow.countProblem(opts.length, workers);
+      if (bad) throw new AppError(400, bad);
     }
     // The review after Account Opening checks the worker's own verified name.
     if (params.bundle_rule === "own_account" || params.bundle_rule === "own_email") {
@@ -540,9 +554,25 @@ class TaskService extends BaseService {
 
       try {
         const limit = Number(wf.time_limit_minutes) || 0;
+        // Closed reviews: give this worker a text nobody else holds.
+        let closed_review_option: string | null = null;
+        if (reviewFlow.kind(task) === "Closed" && task.closed_review_options?.length) {
+          const taken = await taskProofModel.distinct("closed_review_option", {
+            task_id,
+            approval_status: { $ne: "expired" },
+          });
+          closed_review_option = reviewFlow.nextOption(task.closed_review_options, taken);
+          if (!closed_review_option) {
+            throw new AppError(
+              400,
+              "Sorry, every review text for this task has been given out. Please try another task."
+            );
+          }
+        }
         taskProof = await taskProofModel.create({
           task_id,
           user_id,
+          ...(closed_review_option && { closed_review_option }),
           ...(limit > 0 && { expires_at: new Date(Date.now() + limit * 60000) }),
           ...(referred_by && { referred_by }),
         });
@@ -588,15 +618,9 @@ class TaskService extends BaseService {
       );
     }
 
-    // Closed reviews: each worker gets the option matching their place in line.
-    let closed_review_option;
-    if (task.review_type === "Closed" && task.closed_review_options?.length) {
-      const index = await taskProofModel.countDocuments({
-        task_id,
-        createdAt: { $lt: taskProof.createdAt },
-      });
-      closed_review_option = task.closed_review_options[index];
-    }
+    // Closed reviews: the text this worker was given.
+    const closed_review_option =
+      reviewFlow.kind(task) === "Closed" ? await this._reviewTextFor(task, taskProof) : null;
 
     const out = taskProof.toObject ? taskProof.toObject() : taskProof;
     return { ...out, ...(closed_review_option && { closed_review_option }) };
@@ -1074,7 +1098,16 @@ class TaskService extends BaseService {
       ...helpers.buildPaginationStages(pageNo, limitNo),
     ]);
 
-    return result[0];
+    const out = result[0];
+    // Reviews: the kind, the steps workers see, and for closed reviews where
+    // each review stands and whether reviews and workers match.
+    if (out.category === "Review") {
+      out.review_type = reviewFlow.kind(out);
+      out.workflow = { ...(out.workflow || {}), steps: reviewFlow.stepsFor(out) };
+      if (out.review_type === "Closed") out.review_usage = reviewFlow.usage(out, out.submissions);
+    }
+    delete out.submissions;
+    return out;
   });
 
   // You can still override other methods as needed
@@ -1166,9 +1199,35 @@ class TaskService extends BaseService {
     if (Array.isArray(params.attachment) && JSON.stringify(params.attachment) !== JSON.stringify(existingTask.attachment || [])) {
       set.attachment = params.attachment; contentChanged = true;
     }
+    if (Array.isArray(params.closed_review_options)) {
+      params.closed_review_options = reviewFlow.tidy(params.closed_review_options);
+    }
     if (Array.isArray(params.closed_review_options) &&
         JSON.stringify(params.closed_review_options) !== JSON.stringify(existingTask.closed_review_options || [])) {
       set.closed_review_options = params.closed_review_options; contentChanged = true;
+    }
+    // Closed review: the number of workers must stay equal to the number of
+    // reviews, so adding workers means adding the same number of reviews.
+    {
+      const finalKind = reviewFlow.kind({ review_type: set.review_type || existingTask.review_type });
+      const nextMax = typeof params.slots?.max !== "undefined" ? Number(params.slots.max) : existingTask.slots.max;
+      const touched = Boolean(set.closed_review_options || set.review_type || nextMax !== existingTask.slots.max);
+      if (existingTask.category === "Review" && finalKind === "Closed" && touched) {
+        const opts = set.closed_review_options || existingTask.closed_review_options || [];
+        if (opts.some((o: unknown) => String(o).length > 4000)) {
+          throw new AppError(400, "Each review text must be 4,000 characters or fewer.");
+        }
+        const bad = reviewFlow.countProblem(opts.length, nextMax);
+        if (bad) throw new AppError(400, bad);
+      }
+      if (set.review_type && existingTask.category === "Review") {
+        const steps = reviewFlow.stepsFor({ review_type: set.review_type });
+        if (set.workflow && typeof set.workflow === "object") {
+          set.workflow = { ...(set.workflow as Record<string, unknown>), steps };
+        } else {
+          set["workflow.steps"] = steps;
+        }
+      }
     }
     if (contentChanged && existingTask.admin_approval_status === "approved") {
       set.admin_approval_status = "pending";
@@ -1406,6 +1465,23 @@ class TaskService extends BaseService {
     const doc = await this.model.findById(params.id);
     if (!doc) throw new AppError(404, "Record not found.");
 
+    // Closed review: admins follow the same rule as employers, one review
+    // per worker, so workers and reviews must stay equal.
+    if (doc.category === "Review") {
+      if (Array.isArray(params.closed_review_options)) {
+        params.closed_review_options = reviewFlow.tidy(params.closed_review_options);
+      }
+      const nextKind = reviewFlow.kind({ review_type: params.review_type || doc.review_type });
+      const nextMax = typeof params.slots?.max !== "undefined" ? Number(params.slots.max) : doc.slots?.max;
+      const touched = Boolean(params.closed_review_options || params.review_type || nextMax !== doc.slots?.max);
+      if (nextKind === "Closed" && touched) {
+        const opts = params.closed_review_options || doc.closed_review_options || [];
+        const bad = reviewFlow.countProblem(opts.length, nextMax);
+        if (bad) throw new AppError(400, bad);
+      }
+      if (params.review_type) params.review_type = nextKind;
+    }
+
     const update_query = this.model.findByIdAndUpdate(
       params.id,
       { $set: params },
@@ -1614,6 +1690,23 @@ class TaskService extends BaseService {
     };
   }
 
+  _reviewTextFor = async (task: any, proof: any) => {
+    if (!proof) return null;
+    if (proof.closed_review_option) return proof.closed_review_option;
+    const index = await taskProofModel.countDocuments({
+      task_id: task._id,
+      createdAt: { $lt: proof.createdAt },
+    });
+    const text = (task.closed_review_options || [])[index] || null;
+    if (text) {
+      await taskProofModel.updateOne(
+        { _id: proof._id, closed_review_option: null },
+        { $set: { closed_review_option: text } }
+      );
+    }
+    return text;
+  };
+
   getClosedReviewOption = asyncLibWrapper(async (params) => {
     const { task_id, user_id } = params;
 
@@ -1628,28 +1721,27 @@ class TaskService extends BaseService {
       throw new AppError(400, "This task does not have closed review options.");
     }
 
-    if (task.slots.used >= task.slots.max) {
-      throw new AppError(
-        400,
-        "Sorry, the slot for this task is filled up, please try another.",
-      );
-    }
+    // A worker who has started always sees their own text, even when every
+    // place is now taken.
+    const taskProof = await taskProofModel
+      .findOne({ task_id, user_id, approval_status: { $ne: "expired" } })
+      .sort({ createdAt: -1 });
+    let closedReviewOption = await this._reviewTextFor(task, taskProof);
 
-    const taskProof = await taskProofModel.findOne({ task_id, user_id });
-
-    let slotIndex;
-    if (taskProof) {
-      // User already has a taskProof, get their assigned slot
-      slotIndex = await taskProofModel.countDocuments({
+    if (!taskProof) {
+      if (task.slots.used >= task.slots.max) {
+        throw new AppError(
+          400,
+          "Sorry, the slot for this task is filled up, please try another.",
+        );
+      }
+      // Not started yet: show the text they would get now.
+      const taken = await taskProofModel.distinct("closed_review_option", {
         task_id,
-        createdAt: { $lt: taskProof.createdAt },
+        approval_status: { $ne: "expired" },
       });
-    } else {
-      // User doesn't have taskProof yet, show them what they would get
-      slotIndex = task.slots.used;
+      closedReviewOption = reviewFlow.nextOption(task.closed_review_options, taken);
     }
-
-    const closedReviewOption = task.closed_review_options[slotIndex];
     if (!closedReviewOption) {
       throw new AppError(
         404,
@@ -1989,6 +2081,12 @@ class TaskService extends BaseService {
           min_duration: 1,
           complexity_rating: 1,
           closed_review_options: 1,
+          workflow: 1,
+          submissions: {
+            closed_review_option: 1,
+            approval_status: 1,
+            submission_progress: 1,
+          },
           "advertiser.first_name": 1,
           "advertiser.last_name": 1,
           "advertiser.email": 1,
@@ -2015,7 +2113,16 @@ class TaskService extends BaseService {
     if (!result || result.length === 0)
       throw new AppError(404, "Record not found.");
 
-    return result[0];
+    const out = result[0];
+    // Reviews: the kind, the steps workers see, and for closed reviews where
+    // each review stands and whether reviews and workers match.
+    if (out.category === "Review") {
+      out.review_type = reviewFlow.kind(out);
+      out.workflow = { ...(out.workflow || {}), steps: reviewFlow.stepsFor(out) };
+      if (out.review_type === "Closed") out.review_usage = reviewFlow.usage(out, out.submissions);
+    }
+    delete out.submissions;
+    return out;
   });
 
   adminDelete = asyncLibWrapper(async ({ id }) => {
@@ -2101,6 +2208,17 @@ class TaskService extends BaseService {
     if (admin_approval_status === "approved" && politicalRules.isPolitical(task.category)) {
       const w = politicalRules.windowState(task.political && task.political.election && task.political.election.date);
       if (!w.ok) throw new AppError(400, `${w.reason} Reject it instead, so the employer is refunded.`);
+    }
+
+    // Closed reviews go live only with one review per worker.
+    if (admin_approval_status === "approved" && task.category === "Review" && reviewFlow.kind(task) === "Closed") {
+      const bad = reviewFlow.countProblem((task.closed_review_options || []).length, task.slots && task.slots.max);
+      if (bad) {
+        throw new AppError(
+          400,
+          `${bad} The employer must fix this before it can go live; reject it with that reason if they can't.`
+        );
+      }
     }
 
     let updated;

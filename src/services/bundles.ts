@@ -10,6 +10,7 @@ const pricing = require("../utils/pricing");
 const { walletModel } = require("../models");
 const { AppError } = require("../middleware/error");
 const bankTemplate = require("../utils/bankTemplate");
+const reviewFlow = require("../utils/reviewFlow");
 const BUNDLE = require("../utils/bundleKey");
 
 const MAX_ITEMS = 6;
@@ -47,8 +48,9 @@ const launch = async ({ advertiser_id, items, ordered = false }, currentUser, re
         throw "A closed review can only come straight after an Account Opening or an email sign-up step, so only people who really joined post it.";
       }
       if (isClosedReview(it)) {
-        const opts = Array.isArray(it.closed_review_options) ? it.closed_review_options.filter((o) => String(o || "").trim()) : [];
-        if (opts.length < Number(workers)) throw `A closed review needs one review text per worker: ${workers} needed, ${opts.length} given.`;
+        const opts = reviewFlow.tidy(it.closed_review_options);
+        const bad = reviewFlow.countProblem(opts.length, workers);
+        if (bad) throw bad;
       }
       return pricing.quote({ category: it.category, subCategory: it.sub_category, perWorker: per, workers });
     } catch (m) {

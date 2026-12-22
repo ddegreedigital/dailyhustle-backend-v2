@@ -1,3 +1,4 @@
+const reviewFlow = require("../../utils/reviewFlow");
 const TaskService = require("../../services/tasks");
 const TaskProofService = require("../../services/taskProof");
 const AnalyticsService = require("../../services/analytics");
@@ -123,6 +124,31 @@ const taskController = {
     if (out && out.ugc) {
       const { hold, settled_at: settled, ...ugc } = out.ugc; // eslint-disable-line no-unused-vars, @typescript-eslint/no-unused-vars
       out = { ...out, ugc };
+    }
+    // Reviews: show the steps for this kind of review (campaigns made before
+    // this fix had the Closed steps on Open reviews too).
+    if (out && out.category === "Review") {
+      out = {
+        ...out,
+        review_type: reviewFlow.kind(out),
+        workflow: { ...(out.workflow || {}), steps: reviewFlow.stepsFor(out) },
+      };
+      // Closed: one review per worker. Workers see how many reviews are left,
+      // never the texts themselves (each gets theirs when they start).
+      if (out.review_type === "Closed") {
+        try {
+          const { taskModel, taskProofModel } = require("../../models");
+          const t = await taskModel.findById(out._id).select("closed_review_options slots").lean();
+          const proofs = await taskProofModel
+            .find({ task_id: out._id, closed_review_option: { $ne: null } })
+            .select("closed_review_option approval_status submission_progress")
+            .lean();
+          const u = reviewFlow.usage(t || {}, proofs || []);
+          out = { ...out, review_info: { reviews: u.reviews, left: u.left, one_per_worker: true } };
+        } catch {
+          /* counts are extra; never block the task page */
+        }
+      }
     }
     // Account opening: what workers need to share the link and know the pay;
     // never the licence details or the money kept for entries.

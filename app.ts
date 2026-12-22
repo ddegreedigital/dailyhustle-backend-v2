@@ -7,6 +7,7 @@ const bodyParser = require("body-parser");
 const compression = require("compression");
 const environment = process.env.NODE_ENV;
 const cors = require("cors");
+const security = require("./src/middleware/security");
 const { AppError, handleError } = require("./src/middleware/error");
 const sanitize = require("./src/middleware/sanitize");
 const { unifiedLogger } = require("./src/logger/unifiedLogger");
@@ -21,6 +22,9 @@ if (environment === "production") {
 /* eslint-enable no-empty-function, no-console */
 
 const app = express();
+
+// Security headers (HSTS, CSP, no-sniff, frame-ancestors 'none', no-referrer)
+app.use(security.headers());
 
 // Bank referral reports can be large (up to 20,000 rows); allow 3 MB on that
 // route only. Everything else keeps the default limit below.
@@ -54,44 +58,7 @@ if (environment == "development") {
   app.use(unifiedLogger);
 }
 
-const allowedOrigins = new Set(
-  [
-    "https://dailyhustle-employer-app-v2.vercel.app",
-    "https://www.dailyhustle-employer-app-v2.vercel.app",
-    "https://dailyhustle-worker-app-v2.vercel.app",
-    "https://www.dailyhustle-worker-app-v2.vercel.app",
-    "https://dailyhustle-admin-app-v2-hl31.vercel.app",
-    "https://www.dailyhustle-admin-app-v2-hl31.vercel.app",
-
-    ...(process.env.CORS_ORIGINS || "").split(","),
-    process.env.FRONTEND_URL,
-    process.env.EMPLOYER_APP_URL,
-    process.env.ADMIN_APP_URL,
-  ]
-    .map((origin) =>
-      String(origin || "")
-        .trim()
-        .replace(/\/$/, ""),
-    )
-    .filter(Boolean),
-);
-
-app.use(
-  cors({
-    credentials: true,
-    origin(origin, callback) {
-      if (!origin) return callback(null, true);
-      if (environment === "development" || environment === "test") {
-        return callback(null, true);
-      }
-      const normalized = String(origin).trim().replace(/\/$/, "");
-      if (allowedOrigins.has(normalized)) {
-        return callback(null, true);
-      }
-      return callback(new AppError(403, "Not allowed by CORS"));
-    },
-  }),
-);
+app.use(security.corsPolicy());
 
 // adjust dates timezone
 // app.use(gateway());
