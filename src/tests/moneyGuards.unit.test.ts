@@ -360,7 +360,7 @@ describe("bundles: Account Opening then a closed review", () => {
   test("a closed review needs a text for every worker, and a failed step undoes the bundle", async () => {
     M.walletModel.findOne.mockReturnValue(chain({ balance: 1e6 }));
     const short: Array<Record<string, unknown>> = items(); short[1].closed_review_options = ["only one"];
-    await expect(bundles.launch({ advertiser_id: ADV, items: short }, {}, null, {})).rejects.toThrow("one review text per worker");
+    await expect(bundles.launch({ advertiser_id: ADV, items: short }, {}, null, {})).rejects.toThrow("one review per worker");
     const svc = { create: jest.fn().mockResolvedValueOnce({ _id: "t1" }).mockRejectedValueOnce(new Error("Policy")), closeCampaign: jest.fn(async () => ({})) };
     const r = await bundles.launch({ advertiser_id: ADV, items: items() }, {}, null, svc);
     expect(r.created).toEqual([]);
