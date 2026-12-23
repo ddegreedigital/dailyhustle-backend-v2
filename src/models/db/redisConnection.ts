@@ -12,7 +12,16 @@ const lib = {
     }
 
     try {
-      redisClient = new Redis(process.env.REDIS_URL);
+      const maxRetries = Number(process.env.REDIS_MAX_RETRIES ?? 10);
+      redisClient = new Redis(process.env.REDIS_URL, {
+        retryStrategy(times: number) {
+          if (times > maxRetries) {
+            logger.error(`Redis reconnect stopped after ${maxRetries} attempts.`);
+            return null;
+          }
+          return Math.min(times * 500, 30000);
+        },
+      });
       
       // Set up event listeners
       redisClient.on('error', (err) => {
@@ -47,6 +56,10 @@ const lib = {
       
       return redisClient;
     } catch (error) {
+      if (redisClient) {
+        redisClient.disconnect();
+        redisClient = null;
+      }
       logger.error('Failed to connect to Redis:', error);
       throw error;
     }
