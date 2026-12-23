@@ -260,6 +260,7 @@ module.exports.isLoggedInAdmin = async (req, res, next) => {
 
     // Staff roles: each admin request needs the permission its role has.
     const adminRoles = require("../utils/adminRoles");
+    if (!adminRoles.isBuiltIn(user.role)) await require("../services/adminRolesStore").ensureFresh();
     const need = adminRoles.required(req.method, req.originalUrl);
     if (!adminRoles.can(user.role, need)) {
       throw new AppError(403, "Your staff role doesn't allow this. Ask a Super Admin.");

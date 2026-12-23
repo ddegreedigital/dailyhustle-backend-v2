@@ -4,6 +4,8 @@ const fmcgRules = require("../utils/fmcg");
 const bankTemplate = require("../utils/bankTemplate");
 const { taskProofModel, taskModel, userModel } = require("../models");
 const validation = require("./validation/taskProof");
+const reviewFlow = require("../utils/reviewFlow");
+const businessRules = require("../utils/businessAccounts");
 const BaseService = require("./base");
 const helpers = require("../utils/helpers");
 const { asyncLibWrapper, wrapper } = require("../utils/wrappers");
@@ -54,8 +56,7 @@ class TaskProofService extends BaseService {
       { new: true },
     );
 
-    const closed_review_option =
-      newTask?.closed_review_options?.[newTask.slots.used - 1];
+    const closed_review_option = doc.closed_review_option || null;
 
     // change the completion status of the task if it is filled up.
     if (newTask.slots.used === newTask.slots.max) {
@@ -64,7 +65,7 @@ class TaskProofService extends BaseService {
       });
     }
 
-    return { ...doc.toObject(), closed_review_option };
+    return { ...doc.toObject(), closed_review_option: reviewFlow.textForWorker(closed_review_option) };
   });
 
   // You can still override other methods as needed
@@ -245,7 +246,18 @@ class TaskProofService extends BaseService {
       if (!canSubmit) throw new AppError(400, "This submission is already waiting for review.");
 
       // Only these fields; anything else in the request is ignored.
-      const set: Record<string, unknown> & { identifiers?: string[] } = {
+      // Business accounts: a new address with the right provider and start,
+      // never a password, and each address only once on DailyHustle.
+      let businessAddress: string | null = null;
+      if (task && businessRules.isBusiness(task.category)) {
+        const fields = src && typeof src === "object" && !Array.isArray(src) ? src : {};
+        businessAddress = String(fields.address || "").trim().toLowerCase();
+        const used = businessAddress ? await taskProofModel.exists({ business_address: businessAddress, _id: { $ne: doc._id }, approval_status: { $ne: "rejected" } }) : null;
+        const bad = businessRules.proofProblem(task.sub_category, task.business || {}, fields, Boolean(used));
+        if (bad) throw new AppError(400, bad);
+        src.address = businessAddress;
+      }
+      const set: Record<string, unknown> & { identifiers?: string[]; business_address?: string } = {
         src,
         submission_progress: "UPLOADED_PROOF",
         date_submitted: new Date(),
@@ -258,6 +270,7 @@ class TaskProofService extends BaseService {
       // Each email, phone, account or username is accepted once per task,
       // except on Special Tasks or where an admin approved repeats.
       set.identifiers = workflows.identifiersOf(wf, src, set.account_number || doc.account_number);
+      if (businessAddress) set.business_address = businessAddress;
       // Bank account opening: check the entry, and accept each customer
       // account once on this task, whoever sends it (repeats are allowed,
       // the same account twice is not).
@@ -369,7 +382,10 @@ class TaskProofService extends BaseService {
 
     let updated;
     try {
-      if (decision === "approved") {
+      // New workers on Special Tasks: the payout waits a few days (payoutHold).
+      const hold = decision === "approved" ? await require("./payoutHold").decide(task, doc) : null;
+      if (hold) Object.assign(set, hold);
+      if (decision === "approved" && !hold) {
         await paymentService.processTaskPayout(locked);
       }
       updated = await this.model.findByIdAndUpdate(doc._id, { $set: set }, { new: true });
@@ -473,8 +489,9 @@ class TaskProofService extends BaseService {
 
     // Single balance check + single transaction for the entire batch.
     let paidCount, totalPaid;
+    const heldIds = await require("./payoutHold").decideMany(task, docs);
     try {
-      ({ paidCount, totalPaid } = await paymentService.processBulkTaskPayout(docs, task));
+      ({ paidCount, totalPaid } = await paymentService.processBulkTaskPayout(docs.filter((d: any) => !heldIds.has(String(d._id))), task));
     } catch (err) {
       await this.model.updateMany({ review_lock: lockStamp }, { $set: { review_lock: null } });
       throw err;
@@ -495,6 +512,9 @@ class TaskProofService extends BaseService {
     );
 
     // Each worker in the batch gets a roll towards their rolling jacket.
+    if (heldIds.size) {
+      await this.model.updateMany({ _id: { $in: [...heldIds] } }, { $set: require("./payoutHold").holdFields() });
+    }
     for (const doc of docs) {
       await rollingJacketService.recordApproval(doc.user_id);
     }

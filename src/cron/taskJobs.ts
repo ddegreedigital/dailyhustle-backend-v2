@@ -43,6 +43,8 @@ const startAll = () => {
   cron.schedule("7 * * * *", run("political-campaigns", () => require("../services/political").tick()));
   cron.schedule("17 * * * *", run("ugc-jobs", () => require("../services/ugc").tick()));
   cron.schedule("27 * * * *", run("fmcg-locations", () => require("../services/fmcg").tick()));
+  // Special Tasks: pay new workers' held entries once their hold is over.
+  cron.schedule("*/15 * * * *", run("release-held-payouts", () => require("../services/payoutHold").releaseDue()));
   // 9:00 Lagos time: remind employers who have work waiting.
   cron.schedule("0 9 * * *", run("review-reminders", () => require("../services/push").remindReviewers()), { timezone: "Africa/Lagos" });
 };
