@@ -1,4 +1,6 @@
 const adminModel = require("./admin");
+const adminRoleModel = require("./adminRole");
+const draftModel = require("./draft");
 const userModel = require("./user");
 const trailModel = require("./trail");
 const notificationModel = require("./notification");
@@ -35,6 +37,8 @@ module.exports = {
   dataItemModel,
   dataWorkerModel,
   adminModel,
+  draftModel,
+  adminRoleModel,
   userModel,
   trailModel,
   notificationModel,

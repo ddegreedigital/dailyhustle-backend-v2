@@ -2,37 +2,64 @@
  * DailyHustle staff roles and what each may do. Checked on the server for
  * every admin request (see isLoggedInAdmin); the admin app only hides what a
  * role can't use.
+ *
+ * Six roles are built in and can't be changed. A Super Admin can make more
+ * (services/adminRolesStore.ts); those are kept in memory here via
+ * setCustom(), so the check on every request stays fast.
  */
-const ALL = ["view", "staff.manage", "tasks.review", "tasks.manage", "users.manage", "finance.manage", "content.manage", "settings.manage", "appeals.decide", "export"];
+const ALL = ["view", "staff.manage", "tasks.review", "tasks.manage", "spend.approve", "users.manage", "finance.manage", "content.manage", "settings.manage", "appeals.decide", "export"];
 
-const ROLES = {
+/** What each permission means, in plain words (shown when making a role). */
+const PERMISSIONS: Record<string, string> = {
+  view: "See the admin screens and reports (every role has this).",
+  "staff.manage": "Invite and remove staff, change roles, make roles. Super Admin only.",
+  "tasks.review": "Approve or reject campaigns, submissions and Special Task entries; match provider reports.",
+  "tasks.manage": "Create and edit Special Tasks, campaigns and the price list.",
+  "spend.approve": "Give the second approval for Special Tasks paid from DailyHustle's wallet, and release held payouts.",
+  "users.manage": "Workers and employers: status, ID checks, privacy requests.",
+  "finance.manage": "Withdrawals, money ledger, funding and payout settings.",
+  "content.manage": "Policies and terms, broadcasts and messages.",
+  "settings.manage": "Platform settings: fees, VAT, bundle rates, approval limits.",
+  "appeals.decide": "Decide workers' and employers' appeals.",
+  export: "Download data as CSV.",
+};
+/** Only built-in Super Admin may hold these; a made role never can (stops a role giving itself more power). */
+const RESERVED = ["staff.manage"];
+
+const BUILT_IN: Record<string, string[]> = {
   "Super Admin": ALL,
   Admin: ALL.filter((p) => p !== "staff.manage"),
-  Finance: ["view", "finance.manage", "export"],
+  Finance: ["view", "finance.manage", "spend.approve", "export"],
   Reviewer: ["view", "tasks.review", "appeals.decide"],
   Support: ["view", "users.manage", "appeals.decide"],
   Content: ["view", "content.manage"],
 };
 
-const DESCRIPTIONS = {
+const DESCRIPTIONS: Record<string, string> = {
   "Super Admin": "Everything, including staff and roles.",
   Admin: "Everything except staff and roles.",
-  Finance: "Withdrawals, money ledger, payout settings, exports.",
+  Finance: "Withdrawals, money ledger, payout settings, second approvals, exports.",
   Reviewer: "Approves campaigns and submissions, decides appeals.",
   Support: "Workers and employers: status, ID checks, appeals.",
   Content: "Policies and terms, broadcasts and messages.",
 };
 
-const can = (role, permission) => Boolean(ROLES[role] && ROLES[role].includes(permission));
+let custom = new Map<string, { permissions: string[]; description: string }>();
+const setCustom = (list: any[]) => {
+  custom = new Map((list || []).map((r) => [r.name, { permissions: (r.permissions || []).filter((p: string) => ALL.includes(p) && !RESERVED.includes(p)), description: r.description || "" }]));
+};
+const isBuiltIn = (role: string) => Object.prototype.hasOwnProperty.call(BUILT_IN, role);
+const permsOf = (role: string) => (isBuiltIn(role) ? BUILT_IN[role] : custom.has(role) ? custom.get(role)!.permissions : []);
+const exists = (role: string) => isBuiltIn(role) || custom.has(role);
+const can = (role: string, permission: string) => permsOf(role).includes(permission);
+const all = () => [
+  ...Object.keys(BUILT_IN).map((name) => ({ name, description: DESCRIPTIONS[name], permissions: BUILT_IN[name], built_in: true })),
+  ...[...custom.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([name, r]) => ({ name, description: r.description, permissions: r.permissions, built_in: false })),
+];
 
-/**
- * The permission an admin request needs, from its method and path. First
- * match wins; anything not listed needs only "view" for reads and
- * "settings.manage" for changes, so a new admin route is never open to all
- * roles by accident.
- */
-const RULES = [
+const RULES: Array<[RegExp, string | null, string]> = [
   [/\/admin\/staff/, null, "staff.manage"],
+  [/\/admin\/roles/, null, "staff.manage"],
   [/\/admin\/me$/, null, "view"],
   [/\/admin\/exports/, null, "export"],
   [/\/dashboard\/details\/csv/, null, "export"],
@@ -43,6 +70,8 @@ const RULES = [
   [/\/admin\/messages/, "GET", "view"],
   [/\/admin\/legal/, "GET", "view"],
   [/\/admin\/legal/, null, "content.manage"],
+  [/\/admin\/pricing-fees/, "GET", "view"],
+  [/\/admin\/pricing-fees/, null, "settings.manage"],
   [/\/admin\/catalog/, "GET", "view"],
   [/\/admin\/catalog/, null, "tasks.manage"],
   [/\/withdrawals\//, null, "finance.manage"],
@@ -53,10 +82,11 @@ const RULES = [
   [/\/kyc\//, "GET", "view"],
   [/\/kyc\//, null, "users.manage"],
   [/\/(users|advertisers)\/[^/]+\/admins/, "PATCH", "users.manage"],
-  [/\/advertisers\/[^/]+\/political\/letter\/admins/, "GET", "tasks.review"],
-  [/\/advertisers\/[^/]+\/political\/admins/, "POST", "tasks.review"],
+  [/\/tasks\/(spend-approvals|[^/]+\/spend-approval)\/admins/, "GET", "view"],
+  [/\/tasks\/(spend-approvals|[^/]+\/spend-approval)\/admins/, null, "spend.approve"],
+  [/\/tasks\/[^/]+\/entries\/(release|stop-payout)\/admins/, null, "spend.approve"],
   [/\/tasks\/[^/]+\/bank-match/, null, "tasks.review"],
-  [/\/tasks\/[^/]+\/(ugc\/dispute|creative\/misuse|creative\/remove|data\/review)\/admins/, "POST", "tasks.review"],
+  [/\/tasks\/[^/]+\/entries\/review\/admins/, null, "tasks.review"],
   [/\/tasks\/(admins\/approval|[^/]+\/admins\/approval|submissions\/admins|[^/]+\/exceptions\/admins)/, null, "tasks.review"],
   [/\/task-proof\/[^/]+\/appeal/, null, "appeals.decide"],
   [/\/tasks\//, "GET", "view"],
@@ -66,13 +96,16 @@ const RULES = [
   [/\/push\//, null, "view"],
 ];
 
-const required = (method, url) => {
+const required = (method: string, url: string) => {
   const path = String(url || "").split("?")[0];
   const m = String(method || "GET").toUpperCase();
   for (const [re, verb, perm] of RULES) {
-    if ((re as RegExp).test(path) && (!verb || verb === m)) return perm;
+    if (re.test(path) && (!verb || verb === m)) return perm;
   }
   return m === "GET" ? "view" : "settings.manage";
 };
 
-module.exports = { ROLES, ALL, DESCRIPTIONS, can, required, ROLE_NAMES: Object.keys(ROLES) };
+module.exports = {
+  ALL, PERMISSIONS, RESERVED, DESCRIPTIONS, BUILT_IN, ROLES: BUILT_IN, ROLE_NAMES: Object.keys(BUILT_IN),
+  can, required, permsOf, exists, isBuiltIn, setCustom, all,
+};

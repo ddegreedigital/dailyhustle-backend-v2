@@ -72,20 +72,32 @@
       "Start",
       "Open the account",
       "Deposit",
-      "Enter account details",
-      "Bank confirms",
-      "Paid"
+      "Send entries",
+      "Checked",
+      "Paid per entry"
     ],
     "proof": [
       {
-        "key": "account_name_number_and_amount",
-        "label": "Account name, number and amount deposited",
-        "type": "account",
+        "key": "customer_name",
+        "label": "Customer's name (as they gave it)",
+        "type": "name",
         "required": true
       },
       {
-        "key": "screenshot_of_the_funded_accou",
-        "label": "Screenshot of the funded account",
+        "key": "account_last4",
+        "label": "Last 4 digits of the new account",
+        "type": "last4",
+        "required": true
+      },
+      {
+        "key": "amount_deposited",
+        "label": "Amount deposited (₦)",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "proof_shot",
+        "label": "Screenshot of the funded account (cover all but the last 4 digits)",
         "type": "shot",
         "required": true
       }
@@ -1245,6 +1257,130 @@
     "repeat": "multi",
     "requirements": {
       "kyc": false,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Business Accounts": {
+    "steps": [
+      "Start",
+      "Create the account",
+      "Add the business's recovery details",
+      "Send the address and sign out",
+      "Employer takes over",
+      "Paid"
+    ],
+    "proof": [
+      {
+        "key": "address",
+        "label": "The new email address",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "screenshot",
+        "label": "Screenshot of the recovery settings",
+        "type": "shot",
+        "required": true
+      },
+      {
+        "key": "signed_out",
+        "label": "I've signed out and kept no access",
+        "type": "check",
+        "required": true
+      },
+      {
+        "key": "no_password",
+        "label": "I haven't sent the password anywhere",
+        "type": "check",
+        "required": true
+      }
+    ],
+    "review": "Self",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 120,
+    "repeat": "once",
+    "requirements": {
+      "kyc": true,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Bank App Download (Special)": {
+    "steps": [
+      "Start",
+      "Do the task",
+      "Send entries",
+      "Checked",
+      "Paid per entry"
+    ],
+    "proof": [
+      {
+        "key": "customer_name",
+        "label": "Customer's name (as they gave it)",
+        "type": "name",
+        "required": true
+      },
+      {
+        "key": "proof_shot",
+        "label": "Screenshot of the completed task (cover any private numbers)",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Platform",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 120,
+    "repeat": "multi",
+    "requirements": {
+      "kyc": true,
+      "qualification": false,
+      "min_approval_rate": 0
+    }
+  },
+  "Account Opening (Special)": {
+    "steps": [
+      "Start",
+      "Do the task",
+      "Send entries",
+      "Checked",
+      "Paid per entry"
+    ],
+    "proof": [
+      {
+        "key": "customer_name",
+        "label": "Customer's name (as they gave it)",
+        "type": "name",
+        "required": true
+      },
+      {
+        "key": "account_last4",
+        "label": "Last 4 digits of the new account",
+        "type": "last4",
+        "required": true
+      },
+      {
+        "key": "amount_deposited",
+        "label": "Amount deposited (₦)",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "proof_shot",
+        "label": "Screenshot of the funded account (cover all but the last 4 digits)",
+        "type": "shot",
+        "required": true
+      }
+    ],
+    "review": "Platform",
+    "spot_pct": 0,
+    "hold_days": 0,
+    "time_limit_minutes": 120,
+    "repeat": "multi",
+    "requirements": {
+      "kyc": true,
       "qualification": false,
       "min_approval_rate": 0
     }

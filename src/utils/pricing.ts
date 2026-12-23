@@ -347,10 +347,42 @@ const PRICES = {
   "TikTok Reward Task": {
     "Dance Challenge": 3500,
     "Create Content Reward": 3500
-  }
+  },
+  "Business Accounts": {
+    "Gmail business account": 250,
+    "Outlook business account": 250,
+    "Yahoo Mail business account": 200,
+    "Zoho Mail business account": 250,
+  },
+  "Bank App Download (Special)": {
+    "Mobile App Download & Signup": 150,
+    "Mobile App Download & Signup + Deposit": 250,
+    "Signup & Review": 150,
+    "Mobile App Download, Signup & Review": 200,
+    "Mobile App Download, KYC Signup & Additional Task": 350,
+    "Sign Up & Reviews": 150,
+    "Sign In & Deposit": 250,
+  },
+  "Account Opening (Special)": {
+    "Account Opening By Form Alone": 100,
+    "Account Opening, App Download & Sign in": 150,
+    "Account Opening Download & Deposit": 250,
+  },
 };
 
 const PLATFORM_FEE_RATE = Number(process.env.PLATFORM_FEE_RATE || 0.15);
+const BUNDLE_FEE_RATES: Record<number, number> = { 2: Number(process.env.BUNDLE_FEE_RATE_2 || 0.12), 3: Number(process.env.BUNDLE_FEE_RATE_3 || 0.10) };
+const feeOk = (r: any) => Number.isFinite(Number(r)) && Number(r) >= 0 && Number(r) <= PLATFORM_FEE_RATE;
+const setBundleFeeRates = (two: any, three: any) => {
+  if (feeOk(two)) BUNDLE_FEE_RATES[2] = Number(two);
+  if (feeOk(three)) BUNDLE_FEE_RATES[3] = Number(three);
+};
+function bundleFeeRate(count: any) {
+  const n = Number(count) || 0;
+  const r = n >= 3 ? BUNDLE_FEE_RATES[3] : n === 2 ? BUNDLE_FEE_RATES[2] : PLATFORM_FEE_RATE;
+  return feeOk(r) ? r : PLATFORM_FEE_RATE;
+}
+const feeRateOf = (task: any) => (task && task.reward && feeOk(task.reward.fee_rate) ? Number(task.reward.fee_rate) : PLATFORM_FEE_RATE);
 const MIN_WORKERS = Number(process.env.MIN_CAMPAIGN_WORKERS || 10);
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -402,17 +434,18 @@ function minimumPrice(category, subCategory) {
  * Work out what a campaign costs. Throws a message string when the request
  * breaks a rule, so callers can turn it into a 400.
  */
-function quote({ category, subCategory, perWorker, workers, minWorkers = MIN_WORKERS }) {
+function quote({ category, subCategory, perWorker, workers, minWorkers = MIN_WORKERS, feeRate = PLATFORM_FEE_RATE }: any) {
   const floor = minimumPrice(category, subCategory);
   if (floor === null) throw "This campaign type or task type isn't available.";
   const n = Number(workers);
   const per = Number(perWorker);
   if (!Number.isInteger(n) || n < minWorkers) throw `A campaign needs at least ${minWorkers} workers.`;
   if (!(per >= floor)) throw `Pay at least ${floor} per worker for this task type.`;
+  const rate = feeOk(feeRate) ? Number(feeRate) : PLATFORM_FEE_RATE;
   const rewards = round2(per * n);
-  const fee = round2(rewards * PLATFORM_FEE_RATE);
+  const fee = round2(rewards * rate);
   const vat = round2(fee * VAT_RATE);
-  return { perWorker: per, workers: n, rewards, fee, vat, vat_rate: vatPct(), total: round2(rewards + fee + vat) };
+  return { perWorker: per, workers: n, rewards, fee, fee_rate: rate, vat, vat_rate: vatPct(), total: round2(rewards + fee + vat) };
 }
 
 /**
@@ -420,11 +453,11 @@ function quote({ category, subCategory, perWorker, workers, minWorkers = MIN_WOR
  * what is refunded for unused slots. Pass the campaign's own VAT rate so a
  * refund matches what was charged.
  */
-function extraSlotsCost(perWorker, extra, vatRatePct) {
+function extraSlotsCost(perWorker: any, extra: any, vatRatePct?: any, feeRate = PLATFORM_FEE_RATE) {
   const rewards = round2(Number(perWorker) * Number(extra));
-  const fee = round2(rewards * PLATFORM_FEE_RATE);
+  const fee = round2(rewards * (feeOk(feeRate) ? Number(feeRate) : PLATFORM_FEE_RATE));
   const rate = Number.isFinite(Number(vatRatePct)) ? Number(vatRatePct) / 100 : VAT_RATE;
   return round2(rewards + fee + round2(fee * rate));
 }
 
-module.exports = { PRICES, PLATFORM_FEE_RATE, MIN_WORKERS, minimumPrice, quote, extraSlotsCost, round2, setOverrides, catalogView, setVatPct, vatPct };
+module.exports = { BUNDLE_FEE_RATES, setBundleFeeRates, bundleFeeRate, feeRateOf, PRICES, PLATFORM_FEE_RATE, MIN_WORKERS, minimumPrice, quote, extraSlotsCost, round2, setOverrides, catalogView, setVatPct, vatPct };

@@ -42,6 +42,16 @@ const settingModel = new mongoose.Schema(
       type: Number,
       default: 7.5,
     },
+    // Bundle saving: platform fee for 2 campaigns, and for 3 or more (never above the normal fee).
+    bundle_fee_2: { type: Number, default: null },
+    bundle_fee_3: { type: Number, default: null },
+    // Special Tasks paid by DailyHustle (utils/spendRules.ts).
+    second_approval_over: { type: Number, default: null },
+    hold_first: { type: Number, default: null },
+    hold_days: { type: Number, default: null },
+    fast_entries: { type: Number, default: null },
+    // Fee changes made on the Prices page, newest first (the last 50).
+    fee_history: [{ at: Date, by_name: String, field: String, from: Number, to: Number, _id: false }],
     // Bank account employers pay into for invoice (bank transfer) funding.
     funding_bank: {
       bank_name: { type: String, default: "" },

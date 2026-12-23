@@ -120,6 +120,23 @@ const taskProofModel = new mongoose.Schema(
       type: String,
       default: null,
     },
+    // When the worker gave up a task they started (its place went back).
+    given_up_at: {
+      type: Date,
+      default: null,
+    },
+    // Special Tasks: entries sent together share a batch; entry_no counts this worker's entries.
+    batch_id: { type: String, default: null, index: true },
+    entry_no: { type: Number, default: null },
+    entry_key: { type: String, default: null },
+    // Special Tasks: new workers' first payouts wait a few days (services/payoutHold.ts).
+    payout_held: { type: Boolean, default: false, index: true },
+    payout_release_at: { type: Date },
+    payout_releasing: { type: Boolean },
+    payout_released_at: { type: Date },
+    payout_stopped: { by: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" }, at: Date, reason: String },
+    // Business accounts: the new address, accepted once on DailyHustle.
+    business_address: { type: String, default: null, lowercase: true, trim: true, index: true },
     // Normalised emails, phones, accounts and usernames in this proof, so the
     // same one can't be used twice on a task.
     identifiers: {

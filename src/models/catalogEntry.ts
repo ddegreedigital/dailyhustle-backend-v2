@@ -11,6 +11,8 @@ const catalogEntryModel = new mongoose.Schema(
     active: { type: Boolean, default: true },
     types: [{ name: { type: String, trim: true, maxlength: 120 }, min: Number, active: { type: Boolean, default: true }, _id: false }],
     workflow: { type: mongoose.Schema.Types.Mixed },
+    // Price changes, newest first (the last 50): who, when, what moved.
+    history: [{ at: Date, by: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" }, by_name: String, note: String, changes: [{ name: String, from: Number, to: Number, was_on: Boolean, now_on: Boolean, _id: false }], _id: false }],
     updated_by: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
   },
   { timestamps: true },

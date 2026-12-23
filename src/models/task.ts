@@ -311,9 +311,32 @@ const taskModel = new mongoose.Schema(
     // Bundles: the step number (0 = first). A later step opens only after the
     // worker finishes the one before.
     bundle_step: { type: Number, default: null },
+    bundle_name: { type: String, default: null }, // the product or brand the bundle is for
     // "own_account": the worker's own account must be confirmed on the
     // Account Opening step before this step opens (so reviews come from customers).
     bundle_rule: { type: String, default: null },
+    // Special Tasks paid by DailyHustle: a second staff member approves big
+    // budgets before the task goes live (services/tasks.ts decideSpend).
+    spend_approval: {
+      status: { type: String, enum: ["not_needed", "waiting", "approved", "rejected"] },
+      budget: Number,
+      over: Number,
+      requested_by: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+      requested_by_name: String,
+      requested_at: Date,
+      decided_by: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+      decided_by_name: String,
+      decided_at: Date,
+      reason: String,
+    },
+    // When the employer last added workers (top-up), if ever.
+    last_topped_up_at: { type: Date, default: null },
+    // Business accounts (utils/businessAccounts.ts): the business's own email accounts.
+    business: { type: mongoose.Schema.Types.Mixed, default: null },
+    // Special Tasks (utils/specialTask.ts): entry fields and limits.
+    special: { type: mongoose.Schema.Types.Mixed, default: null },
+    // The fee rate charged: 0.15 normally, lower for campaigns bought in a bundle.
+    fee_rate: { type: Number },
     // How many times workers opened this task (for the admin analytics).
     views: {
       type: Number,
