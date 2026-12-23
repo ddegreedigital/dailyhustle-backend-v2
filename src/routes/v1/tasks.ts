@@ -21,6 +21,9 @@ router.post("/ai/script/advertisers", isLoggedInAdvertiser, inWorkspace("campaig
 // Staff writing a special task get the same AI writer (own daily limit per staff member).
 router.post("/ai/brief/admins", isLoggedInAdmin, kit.writeBrief);
 router.post("/bundle/advertisers", isLoggedInAdvertiser, inWorkspace("campaigns.edit"), require("../../controllers/employerExtras").bundle);
+router.get("/bundles/advertisers", isLoggedInAdvertiser, require("../../controllers/employerExtras").bundleList);
+router.get("/bundle/:bundleId/advertisers", isLoggedInAdvertiser, require("../../controllers/employerExtras").bundleSteps);
+router.get("/bundle/:bundleId/admins", isLoggedInAdmin, require("../../controllers/employerExtras").bundleStepsAdmin);
 router.post("/review-deadline/run/admins", isLoggedInAdmin, kit.runOverdue);
 const creativeCtl = require("../../controllers/creative");
 // Creative briefs: portfolios and misuse reports (before the /:id routes).
@@ -37,6 +40,8 @@ router.post("/:id/screening", isLoggedIn, kit.screeningSubmit);
 router.get("/advertisers", isLoggedInAdvertiser, inWorkspace("campaigns.view"), advertiser.read);
 router.get("/admins", isLoggedInAdmin, admin.read);
 router.get("/admins/pending", isLoggedInAdmin, admin.pendingTasks);
+router.get("/spend-approvals/admins", isLoggedInAdmin, admin.spendApprovals);
+router.post("/:id/spend-approval/admins", isLoggedInAdmin, admin.decideSpend);
 router.post("/admins", isLoggedInAdmin, admin.create);
 router.patch("/:id/admins", isLoggedInAdmin, admin.update);
 router.patch("/:id/exceptions/admins", isLoggedInAdmin, admin.exception);
@@ -64,6 +69,13 @@ router.get("/:id/advertisers", isLoggedInAdvertiser, inWorkspace("campaigns.view
 router.get("/:id/admins", isLoggedInAdmin, admin.readSingle);
 router.patch("/:id/advertisers", isLoggedInAdvertiser, inWorkspace("campaigns.edit"), advertiser.update);
 router.post("/:id/close/advertisers", isLoggedInAdvertiser, inWorkspace("campaigns.edit"), advertiser.close);
+router.post("/:id/top-up/advertisers", isLoggedInAdvertiser, inWorkspace("campaigns.edit"), advertiser.topUp);
+router.post("/:id/entries", isLoggedIn, require("../../controllers/specialEntries").submit);
+router.get("/:id/entries/me", isLoggedIn, require("../../controllers/specialEntries").mine);
+router.get("/:id/entries/admins", isLoggedInAdmin, require("../../controllers/specialEntries").staffList);
+router.post("/:id/entries/review/admins", isLoggedInAdmin, require("../../controllers/specialEntries").staffDecide);
+router.post("/:id/entries/release/admins", isLoggedInAdmin, require("../../controllers/specialEntries").staffRelease);
+router.post("/:id/entries/stop-payout/admins", isLoggedInAdmin, require("../../controllers/specialEntries").staffStop);
 
 router.post("/", isLoggedInAdvertiser, inWorkspace("campaigns.edit"), taskController.create);
 router.post("/start", isLoggedIn, taskController.start);

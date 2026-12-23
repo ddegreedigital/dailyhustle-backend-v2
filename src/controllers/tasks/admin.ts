@@ -19,17 +19,32 @@ const taskController = {
    * @param {Object} req.body - Data for new record
    * @param {Object} req.user.currentUser - Authenticated user
    */
-  create: asyncControllerWrapper(async (req, res) => {
+  create: asyncControllerWrapper(async (req: any, res: any) => {
     const params = req.body || {};
     params["admin_approval_status"] = "approved";
     params["is_admin_created"] = true;
 
-    await TaskService.create(params, req.user.currentUser);
-
-    sendResponse(201, "Special Task created for this employer successfully.")(
+    const doc = await TaskService.create(params, req.user.currentUser);
+    const waiting = doc && doc.spend_approval && doc.spend_approval.status === "waiting";
+    sendResponse(201, waiting
+      ? "Special Task saved. Its budget needs a second approval: another staff member must approve it under Approvals before workers see it."
+      : "Special Task created for this employer successfully.", doc ? { id: doc._id, admin_approval_status: doc.admin_approval_status, spend_approval: doc.spend_approval || null } : null)(
       req,
       res,
     );
+  }),
+
+  /** Special Tasks waiting for a second staff approval of their budget. */
+  spendApprovals: asyncControllerWrapper(async (req: any, res: any) => {
+    const data = await TaskService.spendApprovals();
+    sendResponse(200, "Successfully.", data)(req, res);
+  }),
+  decideSpend: asyncControllerWrapper(async (req: any, res: any) => {
+    if (!mongoose.isValidObjectId(req.params.id)) return sendResponse(404, "Record not found.")(req, res);
+    const b = req.body || {};
+    const data = await TaskService.decideSpend({ id: req.params.id, decision: b.decision, reason: b.reason }, req.user.currentUser);
+    try { require("../../services/trails").create(req, "Special Tasks", b.decision === "approved" ? "Second approval granted" : "Second approval rejected", { task_id: req.params.id, budget: data && data.spend_approval && data.spend_approval.budget, reason: b.reason }); } catch { /* audit must not block */ }
+    sendResponse(200, b.decision === "approved" ? "Approved. Workers can see this Special Task now." : "Rejected. It stays hidden from workers.", data)(req, res);
   }),
 
   /**

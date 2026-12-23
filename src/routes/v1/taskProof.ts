@@ -9,6 +9,7 @@ const { inWorkspace } = require("../../middleware/workspace");
 
 // Appeals, bonuses
 router.post("/users/:id/appeal", isLoggedIn, kit.fileAppeal);
+router.post("/users/:id/give-up", isLoggedIn, user.giveUp);
 const p8 = require("../../controllers/phase8");
 router.get("/rating-tags", isLoggedIn, p8.ratingTags);
 router.post("/users/:id/rate", isLoggedIn, p8.rateEmployer);

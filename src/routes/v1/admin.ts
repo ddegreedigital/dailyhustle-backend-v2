@@ -14,7 +14,15 @@ router.patch("/staff/:id/role", isLoggedInAdmin, c.staffRole);
 router.patch("/staff/:id/status", isLoggedInAdmin, c.staffStatus);
 router.delete("/staff/:id", isLoggedInAdmin, c.staffRemove);
 
+router.get("/roles", isLoggedInAdmin, c.rolesList);
+router.post("/roles", isLoggedInAdmin, c.roleCreate);
+router.patch("/roles/:name", isLoggedInAdmin, c.roleUpdate);
+router.delete("/roles/:name", isLoggedInAdmin, c.roleRemove);
+
 router.get("/catalog", isLoggedInAdmin, c.catalogList);
+router.put("/catalog-bulk", isLoggedInAdmin, c.catalogBulk);
+router.get("/pricing-fees", isLoggedInAdmin, c.feesGet);
+router.put("/pricing-fees", isLoggedInAdmin, c.feesSave);
 router.put("/catalog/:category", isLoggedInAdmin, c.catalogSave);
 router.delete("/catalog/:category", isLoggedInAdmin, c.catalogReset);
 

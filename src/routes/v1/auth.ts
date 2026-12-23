@@ -23,6 +23,7 @@ router.post(
   advertiser.validateRegistrationToken
 );
 router.post("/advertisers/onboarding", isLoggedInAdvertiser, advertiser.onboarding);
+router.post("/advertisers/onboarding", isLoggedInAdvertiser, advertiser.onboarding);
 router.post("/advertisers/oauth-login", LIMITS.login, advertiser.oauthLogin);
 router.post("/advertisers/verify-username", LIMITS.lookup, advertiser.verifyUsername);
 router.post("/advertisers/send-otp", LIMITS.otpSend, advertiser.sendOTP);

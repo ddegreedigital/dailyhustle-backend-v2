@@ -58,6 +58,8 @@ const taskProofController = {
       src: 1,
       date_submitted: 1,
       approval_status: 1,
+      submission_progress: 1,
+      expires_at: 1,
     };
 
     const data = await TaskProofService.read(params);
@@ -102,7 +104,14 @@ const taskProofController = {
     sendResponse(200, "Sucessfully.")(req, res);
   }),
 
-  stats: asyncControllerWrapper(async (req, res) => {
+  /** Give up a task started but not sent: its place goes back to other workers. */
+  giveUp: asyncControllerWrapper(async (req: any, res: any) => {
+    if (!mongoose.isValidObjectId(req.params.id)) return sendResponse(404, "Record not found.")(req, res);
+    const out = await require("../../services/tasks").giveUpStart({ proof_id: req.params.id, user_id: req.user.currentUser._id });
+    sendResponse(200, "Task given up. Its place has gone back to other workers.", out)(req, res);
+  }),
+
+  stats: asyncControllerWrapper(async (req: any, res: any) => {
     const params = req.sanitizedQuery;
     params["user_id"] = req.user.currentUser._id;
 

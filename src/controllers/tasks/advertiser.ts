@@ -104,12 +104,20 @@ const taskController = {
   }),
 
   /** Close a campaign and refund the money for slots that will never be paid. */
-  close: asyncControllerWrapper(async (req, res) => {
+  close: asyncControllerWrapper(async (req: any, res: any) => {
     const data = await TaskService.closeCampaign({
       id: req.params.id,
       advertiser_id: req.user.currentUser._id,
     });
     sendResponse(200, "Campaign closed.", data)(req, res);
+  }),
+
+  /** Top-up: add workers to a running, filled-up or closed campaign (preview: quote only). */
+  topUp: asyncControllerWrapper(async (req: any, res: any) => {
+    if (!mongoose.isValidObjectId(req.params.id)) return sendResponse(404, "Record not found.")(req, res);
+    const preview = req.query.preview === "true" || (req.body && req.body.preview === true);
+    const out = await TaskService.topUp({ id: req.params.id, advertiser_id: req.user.currentUser._id, workers: req.body && req.body.workers, closed_review_options: req.body && req.body.closed_review_options, preview });
+    sendResponse(200, preview ? "Top-up quote." : `Added ${out.workers} workers${out.reopens ? " and reopened the campaign" : ""}.`, out)(req, res);
   }),
 
   /**

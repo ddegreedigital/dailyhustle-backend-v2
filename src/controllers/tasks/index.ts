@@ -116,7 +116,7 @@ const taskController = {
   readSingle: asyncControllerWrapper(async (req, res) => {
     const data = await TaskService.readSingle(
       req.params,
-      "title description status instructions category sub_category review_type reward.currency reward.amount_per_worker slots.max slots.used task_site createdAt updatedAt approval.mode approval.num_days attachment min_duration complexity_rating workflow screening.questions screening.pass_pct audience schedule advertiser_id creative data political ugc fmcg bank bundle_id bundle_step bundle_rule",
+      "title description status instructions category sub_category review_type reward.currency reward.amount_per_worker slots.max slots.used task_site createdAt updatedAt approval.mode approval.num_days attachment min_duration complexity_rating workflow screening.questions screening.pass_pct audience schedule advertiser_id creative data political ugc fmcg bank business bundle_id bundle_step bundle_rule",
     );
     // The employer's record (stars, approval rate, review speed) for workers.
     let out = data && data.toObject ? data.toObject() : data;
@@ -159,6 +159,19 @@ const taskController = {
       } else {
         delete out.bank;
       }
+    }
+    // Business accounts: the business's recovery email and phone are shown only
+    // to a worker who has started the task (and to the employer and staff).
+    if (out && out.business) {
+      const viewer = req.user && req.user.currentUser;
+      const isWorker = !viewer || !["Advertiser", "Admin"].includes(viewer.type || viewer.role_type);
+      let started = false;
+      if (isWorker && viewer && viewer._id) {
+        try {
+          started = Boolean(await require("../../models").taskProofModel.exists({ task_id: out._id, user_id: viewer._id, approval_status: { $in: ["pending", "resubmit"] }, submission_progress: { $in: ["STARTED", "UPLOADED_PROOF"] } }));
+        } catch { started = false; }
+      }
+      if (isWorker && !started) out = { ...out, business: require("../../utils/businessAccounts").forBrowsing(out.business) };
     }
     if (out && out._id) {
       // Count the view; never let a counter failure block the worker.

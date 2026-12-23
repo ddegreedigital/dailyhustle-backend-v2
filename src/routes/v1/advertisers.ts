@@ -13,6 +13,7 @@ const extras = require("../../controllers/employerExtras");
 router.get("/me/billing", isLoggedInAdvertiser, inWorkspace("wallet.view"), extras.getBilling);
 router.put("/me/billing", isLoggedInAdvertiser, inWorkspace("settings.edit"), extras.updateBilling);
 router.get("/me/documents", isLoggedInAdvertiser, inWorkspace("wallet.view"), extras.documents);
+router.get("/me/documents/export", isLoggedInAdvertiser, inWorkspace("wallet.view"), extras.exportDocuments);
 router.get("/me/documents/:id", isLoggedInAdvertiser, inWorkspace("wallet.view"), extras.document);
 router.get("/me/funding-transfers", isLoggedInAdvertiser, inWorkspace("wallet.view"), extras.myTransfers);
 router.post("/me/funding-transfers", isLoggedInAdvertiser, inWorkspace("wallet.fund"), extras.requestTransfer);

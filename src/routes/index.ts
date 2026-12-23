@@ -23,6 +23,7 @@ const legal = require("./v1/legal");
 const publicApi = require("./v1/publicApi");
 const privacy = require("./v1/privacy");
 const kyc = require("./v1/kyc");
+const drafts = require("./v1/drafts");
 
 router.use("/v1/users/health", health);
 
@@ -50,6 +51,7 @@ router.use("/v1/legal", legal);
 router.use("/v1/api", publicApi);
 router.use("/v1/privacy", privacy);
 router.use("/v1/kyc", kyc);
+router.use("/v1/drafts", drafts);
 
 // handling route 404 errors
 router.use((req, res) => {
