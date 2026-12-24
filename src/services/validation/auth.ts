@@ -460,15 +460,23 @@ exports.forgotPassword = exports.resendOTP;
 
 exports.oauthLogin = (model) => {
   const schema = Joi.object({
-    firebase_token: Joi.string().required().messages({
-      "any.required": "Firebase token is required",
+    provider: Joi.string().valid("google", "facebook").optional().messages({
+      "any.only": "Provider must be google or facebook",
+    }),
+    token: Joi.string().trim().optional().messages({
+      "string.empty": "OAuth token cannot be empty",
+    }),
+    firebase_token: Joi.string().trim().optional().messages({
       "string.empty": "Firebase token cannot be empty",
     }),
     app: Joi.string().required().messages({
       "any.required": "App identifier is required",
       "string.empty": "App identifier cannot be empty",
     }),
-  }).unknown(false);
+  })
+    .or("token", "firebase_token")
+    .with("token", "provider")
+    .unknown(false);
 
   return schema.validate(model);
 };

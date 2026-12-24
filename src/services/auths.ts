@@ -1,5 +1,5 @@
 const bcrypt = require("bcrypt");
-const { verifyToken } = require("../thirdParty/firebase");
+const { verifyOAuthToken } = require("../thirdParty/oauth");
 
 const { AppError } = require("../middleware/error");
 const {
@@ -888,14 +888,16 @@ const lib = {
       throw new AppError(400, error.details[0].message);
     }
 
-    // Verify Firebase token
-    const tokenResult = await verifyToken(params.firebase_token);
+    // Verify direct OAuth token (Google/Facebook) or legacy Firebase token
+    const tokenResult = await verifyOAuthToken(params);
 
     if (!tokenResult.success) {
-      throw new AppError(401, "Invalid Firebase token");
+      throw new AppError(401, tokenResult.error || "Invalid OAuth token");
     }
 
     const { uid, email, name, picture, provider } = tokenResult.data;
+    const currentProvider =
+      provider === "google.com" || provider === "google" ? "google" : "facebook";
 
     if (!email) {
       throw new AppError(400, "Email is required from OAuth provider");
@@ -905,8 +907,6 @@ const lib = {
     const existingEmail = await app_config.userExistFn(email);
 
     if (existingEmail) {
-      const currentProvider = provider === "google.com" ? "google" : "facebook";
-
       // Check if user is trying to use different auth method
       if (existingEmail.auth_provider === "email") {
         throw new AppError(
@@ -927,9 +927,9 @@ const lib = {
       const user = existingEmail;
       // Update OAuth info if needed
       const updateData: Record<string, unknown> = {};
-      if (provider === "google.com" && !existingEmail.google_id) {
+      if (currentProvider === "google" && !existingEmail.google_id) {
         updateData.google_id = uid;
-      } else if (provider === "facebook.com" && !existingEmail.facebook_id) {
+      } else if (currentProvider === "facebook" && !existingEmail.facebook_id) {
         updateData.facebook_id = uid;
       }
 
@@ -956,15 +956,15 @@ const lib = {
       first_name: nameParts[0] || "User",
       last_name: nameParts.slice(1).join(" ") || "Name",
       email: email.toLowerCase(),
-      auth_provider: provider === "google.com" ? "google" : "facebook",
+      auth_provider: currentProvider,
       photo: picture || null,
       status: true,
       account_status: "INCOMPLETE",
     };
 
-    if (provider === "google.com") {
+    if (currentProvider === "google") {
       userData.google_id = uid;
-    } else if (provider === "facebook.com") {
+    } else if (currentProvider === "facebook") {
       userData.facebook_id = uid;
     }
 
