@@ -14,6 +14,40 @@ const range = ({ from, to }: { from?: string | Date; to?: string | Date }) => {
   return { start, end };
 };
 
+/**
+ * What the platform wallet still owes on live campaigns: places not yet paid
+ * (taken, waiting or free) x pay per worker. Employer campaigns hold the
+ * employer's money; Special Tasks are DailyHustle's own spending.
+ */
+const owed = async () => {
+  const open = await taskModel.find({ is_archived: false, closed_at: null, admin_approval_status: { $ne: "rejected" } }).select("_id slots.max reward.amount_per_worker is_admin_created").lean();
+  const out = { employer: 0, special: 0, employer_campaigns: 0, special_tasks: 0, closed_campaigns: 0 };
+  if (!open || !open.length) return out;
+  const paid = await taskProofModel.aggregate([
+    // Held payouts aren't paid yet, so their money is still owed.
+    { $match: { task_id: { $in: open.map((t) => t._id) }, approval_status: "approved", payout_held: { $ne: true } } },
+    { $group: { _id: "$task_id", n: { $sum: 1 } } },
+  ]);
+  const pm = new Map<string, number>((paid || []).map((p: { _id: unknown; n: number }) => [String(p._id), Number(p.n)]));
+  for (const t of open) {
+    const left = Math.max(0, (t.slots?.max || 0) - (pm.get(String(t._id)) || 0)) * (t.reward?.amount_per_worker || 0);
+    if (t.is_admin_created) { out.special += left; out.special_tasks += 1; } else { out.employer += left; out.employer_campaigns += 1; }
+  }
+  // Closed employer campaigns whose open work isn't decided yet still hold
+  // that money for workers (or for the employer, once settled).
+  const closed = await taskModel.find({ closed_at: { $ne: null }, closed_settled_at: null, is_admin_created: { $ne: true }, admin_approval_status: { $ne: "rejected" }, "data.template": { $ne: "data_work" }, "creative.template": { $ne: "creative" }, "ugc.template": null, "bank.by_employer": { $ne: true } })
+    .select("reward refunded_amount").lean();
+  for (const t of closed || []) {
+    const fr = (t.reward && Number.isFinite(Number(t.reward.fee_rate)) && Number(t.reward.fee_rate) > 0) ? Number(t.reward.fee_rate) : 0.15;
+    const vr = Number((t.reward && t.reward.vat_rate) ?? 0) / 100;
+    const net = Math.max(0, (Number(t.reward && t.reward.amount) || 0) - (Number(t.refunded_amount) || 0));
+    const left = Math.max(0, net / (1 + fr * (1 + vr)) - (Number(t.reward && t.reward.spent) || 0));
+    if (left > 0.5) { out.employer += left; out.closed_campaigns += 1; }
+  }
+  out.employer = r2(out.employer); out.special = r2(out.special);
+  return out;
+};
+
 const summary = async (q: { from?: string | Date; to?: string | Date } = {}) => {
   const { start, end } = range(q);
   const wallets = await walletModel.aggregate([{ $group: { _id: "$account", balance: { $sum: "$balance" }, n: { $sum: 1 } } }]);
@@ -81,4 +115,4 @@ const entries = async (q: { from?: string | Date; to?: string | Date; type?: str
   };
 };
 
-module.exports = { summary, entries, range };
+module.exports = { summary, entries, range, owed };

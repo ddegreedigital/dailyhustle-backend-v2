@@ -4,6 +4,12 @@ const userController = require("../../controllers/users");
 const admin = require("../../controllers/users/admins");
 
 // User routes
+// Messages with DailyHustle (workers and employers never message each other).
+const _msg = require("../../controllers/control");
+router.get("/me/messages", isLoggedIn, _msg.mine);
+router.get("/me/messages/:id", isLoggedIn, _msg.mineGet);
+router.post("/me/messages", isLoggedIn, _msg.mineStart);
+router.post("/me/messages/:id/replies", isLoggedIn, _msg.mineReply);
 // router.post("/", isLoggedInAdmin, userController.create);
 
 router.get("/me", isLoggedIn, userController.readSingle);
@@ -31,6 +37,8 @@ router.get("/banks", isLoggedIn, userController.getBanks);
 router.post("/me/withdrawal", isLoggedIn, userController.withdrawal);
 router.get("/me/payout-options", isLoggedIn, userController.payoutOptions);
 router.post("/me/withdrawals/:id/cancel", isLoggedIn, userController.cancelHeldWithdrawal);
+router.get("/me/cashout-plans", isLoggedIn, userController.cashoutPlans);
+router.get("/me/held-payouts", isLoggedIn, userController.heldPayouts);
 router.post("/me/cashout", isLoggedIn, userController.cashout);
 router.get("/me/rolling-jacket", isLoggedIn, userController.rollingJacket);
 
@@ -62,6 +70,9 @@ router.get(
   admin.getKYCPendingCount
 );
 router.patch("/:id/kyc/status/admins", isLoggedInAdmin, admin.updateKYCStatus);
+router.get("/:id/profile/admins", isLoggedInAdmin, admin.profile);
+router.get("/:id/jobs/admins", isLoggedInAdmin, admin.jobs);
+router.get("/:id/money/admins", isLoggedInAdmin, admin.money);
 router.get("/:id/admins", isLoggedInAdmin, admin.readSingle);
 router.patch("/:id/admins", isLoggedInAdmin, admin.updateStatus);
 

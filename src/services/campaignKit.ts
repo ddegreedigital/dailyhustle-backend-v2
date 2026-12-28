@@ -17,29 +17,34 @@ const AI_DAILY_LIMIT = Number(process.env.AI_BRIEFS_PER_DAY || 40);
 const usage = new Map(); // advertiser id -> { day, n }. Per server; good enough for a soft limit.
 
 const catalog = () => {
-  // Only what is switched on in the Platform builder.
+  // Only what is switched on in Prices / the Platform builder. Special Tasks
+  // are created by DailyHustle staff only, so employers never see them.
   const categories = pricing.catalogView()
-    .filter((c) => c.active)
+    .filter((c) => c.active && !workflows.isSpecial(c.category))
     .map((c) => ({
       category: c.category,
       special: workflows.isSpecial(c.category),
       types: c.types.filter((t) => t.active).map((t) => ({ name: t.name, min: t.min })),
       workflow: workflows.defaultFor(c.category),
+      // Up to this many links in one task (1 means one link only).
+      max_links: require("../utils/taskLinks").supported(c.category) ? require("../utils/taskLinks").MAX : 1,
     }))
     .filter((c) => c.types.length);
   return {
     categories,
     fee_rate: pricing.PLATFORM_FEE_RATE,
+    // Bundle saving: the lower fee for 2, and for 3 or more, campaigns bought together.
+    bundle_fee_rates: { 2: pricing.bundleFeeRate(2), 3: pricing.bundleFeeRate(3) },
     vat_pct: pricing.vatPct(),
     min_workers: pricing.MIN_WORKERS,
     ai_writer: anthropic.enabled(),
   };
 };
 
-const quote = ({ category, sub_category, per_worker, workers }) => {
+const quote = ({ category, sub_category, per_worker, workers, links }) => {
   try {
     // Creative briefs are priced per pick (1 to 10), not per worker.
-    return pricing.quote({ category, subCategory: sub_category, perWorker: per_worker, workers, ...(["Creative Briefs", "UGC"].includes(category) && { minWorkers: 1 }) });
+    return pricing.quote({ category, subCategory: sub_category, perWorker: per_worker, workers, links: Number(links) || 1, ...(["Creative Briefs", "UGC"].includes(category) && { minWorkers: 1 }) });
   } catch (message) {
     throw new AppError(400, String(message));
   }

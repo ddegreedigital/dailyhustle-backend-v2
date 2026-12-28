@@ -28,10 +28,12 @@ const load = async () => {
     }
     pricing.setOverrides(price);
     workflows.setOverrides(wf);
-    const st = await settingModel.findOne().select("vat_pct bundle_fee_2 bundle_fee_3 second_approval_over hold_first hold_days fast_entries").lean();
+    // VAT rate (charged on top of the platform fee) from Settings.
+    const st = await settingModel.findOne().select("vat_pct bundle_fee_2 bundle_fee_3 second_approval_over hold_first hold_days fast_entries hold_campaigns_first referral_pct referral_days referral_cap link_reward welcome_bonus welcome_after promo_cap_pct bonus_tiers").lean();
     if (st && Number.isFinite(st.vat_pct)) pricing.setVatPct(st.vat_pct);
     if (st) pricing.setBundleFeeRates(st.bundle_fee_2, st.bundle_fee_3);
     if (st) spendRules.set(st);
+    if (st) require("../utils/incentives").set(st);
     return { loaded: rows.length };
   } catch (err) {
     logger.error(err);
@@ -102,7 +104,7 @@ const reset = async ({ category }: any) => {
 
 const fees = async () => {
   const st = await settingModel.findOne().select("fee_history").lean();
-  return { platform_fee: pricing.PLATFORM_FEE_RATE, vat_pct: pricing.vatPct(), bundle_fee_2: pricing.bundleFeeRate(2), bundle_fee_3: pricing.bundleFeeRate(3), ...spendRules.get(), history: ((st && st.fee_history) || []).slice(0, 20) };
+  return { platform_fee: pricing.PLATFORM_FEE_RATE, vat_pct: pricing.vatPct(), bundle_fee_2: pricing.bundleFeeRate(2), bundle_fee_3: pricing.bundleFeeRate(3), ...spendRules.get(), incentives: require("../utils/incentives").get(), history: ((st && st.fee_history) || []).slice(0, 20) };
 };
 
 const saveFees = async (input: any, admin: any) => {
@@ -122,7 +124,22 @@ const saveFees = async (input: any, admin: any) => {
     if (!(Number.isFinite(r) && r >= 0 && r <= pricing.PLATFORM_FEE_RATE)) throw new AppError(400, `${n} must be between 0% and ${Math.round(pricing.PLATFORM_FEE_RATE * 100)}% (the normal fee).`);
     if (r !== now[k]) { set[k] = r; log.push({ at: new Date(), by_name: who, field: n, from: now[k], to: r }); }
   }
-  const SPEND: Record<string, string> = { second_approval_over: "Second approval over (₦)", hold_first: "Entries held for new workers", hold_days: "Days a payout is held", fast_entries: "Entries in 10 minutes before a flag" };
+  const SPEND: Record<string, string> = { second_approval_over: "Second approval over (₦)", hold_first: "Entries held for new workers", hold_days: "Days a payout is held", fast_entries: "Entries in 10 minutes before a flag", hold_campaigns_first: "Campaign payouts held for new workers" };
+  // Worker incentives (utils/incentives.ts), each change logged.
+  const inc = require("../utils/incentives");
+  const nowInc = now.incentives || inc.get();
+  const src = (input && input.incentives) || {};
+  for (const [k, lim] of Object.entries(inc.LIMITS) as Array<[string, [number, number, string]]>) {
+    if (typeof src[k] === "undefined" || src[k] === null || src[k] === "") continue;
+    let r;
+    try { r = inc.check(k, src[k]); } catch (m) { throw new AppError(400, String(m)); }
+    if (r !== nowInc[k]) { set[k] = r; log.push({ at: new Date(), by_name: who, field: lim[2], from: nowInc[k], to: r }); }
+  }
+  if (Array.isArray(src.bonus_tiers)) {
+    const t = inc.cleanTiers(src.bonus_tiers);
+    if (!t.length) throw new AppError(400, "Give at least one earning bonus tier: a target of ₦100 to ₦1,000,000 and 0.1% to 20%.");
+    if (JSON.stringify(t) !== JSON.stringify(nowInc.bonus_tiers)) { set.bonus_tiers = t; log.push({ at: new Date(), by_name: who, field: "Earning bonus tiers", from: JSON.stringify(nowInc.bonus_tiers), to: JSON.stringify(t) }); }
+  }
   for (const [k, n] of Object.entries(SPEND)) {
     if (typeof input[k] === "undefined" || input[k] === null || input[k] === "") continue;
     let r;

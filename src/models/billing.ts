@@ -20,6 +20,14 @@ const fundingRequestModel = new mongoose.Schema(
     confirmed_by: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
     bank_reference: { type: String, maxlength: 120 },
     note: { type: String, maxlength: 300 },
+    // Large transfers need two staff: the first check is recorded here and a
+    // different person confirms (services/billing.ts confirmTransfer).
+    first_check: {
+      by: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+      by_name: String,
+      at: Date,
+      bank_reference: String,
+    },
   },
   { timestamps: true },
 );

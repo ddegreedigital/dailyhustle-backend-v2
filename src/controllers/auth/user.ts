@@ -112,6 +112,11 @@ const authController = {
     sendResponse(200, "Onboarding completed successfully", data)(req, res);
   }),
 
+  bonusOptions: asyncControllerWrapper(async (req, res) => {
+    const data = await authService.bonusOptions(req.user.currentUser._id.toString());
+    sendResponse(200, "Successfully.", data)(req, res);
+  }),
+
   claimBonus: asyncControllerWrapper(async (req, res) => {
     req.body = req.body || {};
     req.body.user_id = req.user.currentUser._id.toString();

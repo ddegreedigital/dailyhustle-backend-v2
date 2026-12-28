@@ -21,7 +21,7 @@ jest.mock("../models", () => {
   return { userModel: mk(), walletModel: mk(), transactionModel: mk(), settingModel: mk(), advertiserModel: mk() };
 });
 jest.mock("../thirdParty/paystack", () => ({ initiateTransfer: jest.fn() }));
-jest.mock("../thirdParty/bills", () => ({ enabled: jest.fn(() => true), pay: jest.fn() }));
+jest.mock("../thirdParty/bills", () => ({ enabled: jest.fn(() => true), pay: jest.fn(), requery: jest.fn(), variations: jest.fn(async () => []), requestId: () => "RID-1", balance: jest.fn(async () => 1000000) }));
 jest.mock("../services/rollingJacket", () => ({ getStatus: jest.fn(async () => ({ can_withdraw_any_amount: false })), consumeUnlock: jest.fn() }));
 jest.mock("../logger", () => ({ info: jest.fn(), error: jest.fn(), warn: jest.fn() }));
 
@@ -115,8 +115,36 @@ describe("cash-out options", () => {
     M.userModel.findById.mockResolvedValue(user());
     await expect(payouts.cashout(U, { kind: "airtime", amount: 150, phone: "08031234567", provider: "MTN" })).rejects.toThrow("smallest amount");
     bills.pay.mockResolvedValue({ ok: false, message: "fail" });
+    M.transactionModel.findOneAndUpdate.mockResolvedValue({ _id: "c0" });
     await expect(payouts.cashout(U, { kind: "airtime", amount: 200, phone: "08031234567", provider: "MTN" })).rejects.toThrow("wasn't charged");
     expect(M.walletModel.updateOne).toHaveBeenCalledWith({ user_id: U }, { $inc: { balance: 200 } });
+  });
+  test("no answer from the provider is not refunded at once; it's checked with the provider later", async () => {
+    M.userModel.findById.mockResolvedValue(user());
+    M.walletModel.updateOne.mockClear();
+    const e = new Error("No answer from the provider") as Error & { unknown?: boolean };
+    e.unknown = true;
+    bills.pay.mockRejectedValue(e);
+    const out = await payouts.cashout(U, { kind: "airtime", amount: 500, phone: "08031234567", provider: "MTN" });
+    expect(out.status).toBe("pending");
+    expect(M.walletModel.updateOne).not.toHaveBeenCalled();
+    // Later the provider says it never went through: money back once.
+    M.transactionModel.find.mockReturnValue({ sort: () => ({ limit: async () => [{ _id: "c1", user_id: U, amount: 500, metadata: { request_id: "RID-1" } }] }) });
+    bills.requery.mockResolvedValue({ failed: true, not_found: true });
+    M.transactionModel.findOneAndUpdate.mockResolvedValue({ _id: "c1" });
+    const r = await payouts.settlePendingCashouts();
+    expect(r.returned).toBe(1);
+    expect(M.walletModel.updateOne).toHaveBeenCalledWith({ user_id: U }, { $inc: { balance: 500 } });
+  });
+  test("data bundles cost the provider's price, not what the app sends", async () => {
+    M.userModel.findById.mockResolvedValue(user());
+    bills.variations.mockResolvedValue([{ code: "mtn-10gb", name: "10GB 30 days", amount: 3000 }, { code: "mtn-500mb", name: "500MB", amount: 200 }]);
+    bills.pay.mockResolvedValue({ ok: true, provider_reference: "V1" });
+    M.walletModel.findOneAndUpdate.mockClear();
+    M.walletModel.findOneAndUpdate.mockResolvedValue({ balance: 1 });
+    await payouts.cashout(U, { kind: "data", amount: 200, variation_code: "mtn-10gb", phone: "08031234567", provider: "MTN" });
+    expect(M.walletModel.findOneAndUpdate.mock.calls[0][1].$inc.balance).toBe(-3000);
+    await expect(payouts.cashout(U, { kind: "data", variation_code: "made-up", phone: "08031234567", provider: "MTN" })).rejects.toThrow("from the list");
   });
   test("bills are refused until the provider is switched on", async () => {
     bills.enabled.mockReturnValueOnce(false);

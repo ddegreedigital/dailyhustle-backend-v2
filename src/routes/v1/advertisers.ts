@@ -6,6 +6,12 @@ const team = require("../../controllers/team");
 const { inWorkspace } = require("../../middleware/workspace");
 
 // Advertiser routes
+// Messages with DailyHustle (workers and employers never message each other).
+const _msg = require("../../controllers/control");
+router.get("/me/messages", isLoggedInAdvertiser, _msg.mine);
+router.get("/me/messages/:id", isLoggedInAdvertiser, _msg.mineGet);
+router.post("/me/messages", isLoggedInAdvertiser, _msg.mineStart);
+router.post("/me/messages/:id/replies", isLoggedInAdvertiser, _msg.mineReply);
 router.get("/me/referrals", isLoggedInAdvertiser, advertiserController.referralHistory);
 router.get("/me/referrals/stats", isLoggedInAdvertiser, advertiserController.referralStats);
 const kit = require("../../controllers/campaignKit");
@@ -15,6 +21,14 @@ router.put("/me/billing", isLoggedInAdvertiser, inWorkspace("settings.edit"), ex
 router.get("/me/documents", isLoggedInAdvertiser, inWorkspace("wallet.view"), extras.documents);
 router.get("/me/documents/export", isLoggedInAdvertiser, inWorkspace("wallet.view"), extras.exportDocuments);
 router.get("/me/documents/:id", isLoggedInAdvertiser, inWorkspace("wallet.view"), extras.document);
+router.get("/banks", isLoggedInAdvertiser, require("../../controllers/users").getBanks);
+router.get("/me/withdrawals", isLoggedInAdvertiser, inWorkspace("wallet.view"), extras.withdrawSummary);
+router.get("/me/withdrawals/quote", isLoggedInAdvertiser, inWorkspace("wallet.view"), extras.withdrawQuote);
+router.post("/me/payout-account", isLoggedInAdvertiser, inWorkspace("wallet.withdraw"), extras.payoutAccount);
+router.post("/me/withdrawals", isLoggedInAdvertiser, inWorkspace("wallet.withdraw"), extras.withdraw);
+router.get("/me/account-number", isLoggedInAdvertiser, inWorkspace("wallet.view"), extras.myAccountNumber);
+router.post("/me/account-number", isLoggedInAdvertiser, inWorkspace("wallet.fund"), extras.createAccountNumber);
+router.post("/me/account-number/requery", isLoggedInAdvertiser, inWorkspace("wallet.fund"), extras.requeryAccountNumber);
 router.get("/me/funding-transfers", isLoggedInAdvertiser, inWorkspace("wallet.view"), extras.myTransfers);
 router.post("/me/funding-transfers", isLoggedInAdvertiser, inWorkspace("wallet.fund"), extras.requestTransfer);
 router.post("/me/funding-transfers/:id/cancel", isLoggedInAdvertiser, inWorkspace("wallet.fund"), extras.cancelTransfer);

@@ -21,6 +21,11 @@ const taskProofModel = new mongoose.Schema(
     src: {
       type: mongoose.Schema.Types.Mixed,
     },
+    // Tasks with several links: one screenshot per link, in the task's order.
+    link_proofs: {
+      type: [{ _id: false, url: String, label: String, shot: String }],
+      default: () => null,
+    },
     task_id: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Task",

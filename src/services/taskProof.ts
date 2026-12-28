@@ -1,4 +1,6 @@
 const workflows = require("../utils/workflows");
+const taskLinks = require("../utils/taskLinks");
+const contactGuard = require("../utils/contactGuard");
 const politicalRules = require("../utils/political");
 const fmcgRules = require("../utils/fmcg");
 const bankTemplate = require("../utils/bankTemplate");
@@ -82,6 +84,7 @@ class TaskProofService extends BaseService {
         : "$createdAt",
       user_id: 1,
       src: 1,
+      link_proofs: 1,
       date_submitted: 1,
       user: {
         first_name: 1,
@@ -198,8 +201,20 @@ class TaskProofService extends BaseService {
         src = clean;
       } else {
         const okSrc = (typeof src === "string" && src.trim()) ||
-          (Array.isArray(src) && src.length && src.every((x) => typeof x === "string" && x.trim()));
+          (Array.isArray(src) && src.length && src.every((x) => typeof x === "string" && x.trim())) ||
+          (task && (task.links || []).length > 1 && Array.isArray(params.link_proofs) && params.link_proofs.length);
         if (!okSrc) throw new AppError(400, "Upload a screenshot as proof.");
+      }
+      // Several links: one screenshot for each, in order. The first also
+      // fills the usual screenshot field so the review screens show it.
+      let linkProofs: Array<{ url: string; label: string; shot: string }> | null = null;
+      try { linkProofs = taskLinks.proofs(task, params.link_proofs); } catch (m) { throw new AppError(400, String(m)); }
+      if (linkProofs) {
+        if (src && typeof src === "object" && !Array.isArray(src)) {
+          for (const f of (wf.proof || [])) if (f.type === "shot" && !String(src[f.key] || "").trim()) src[f.key] = linkProofs[0].shot;
+        } else if (!src || (Array.isArray(src) && !src.length)) {
+          src = linkProofs[0].shot; // older screens show one image; every link is in link_proofs
+        }
       }
       if (task && task.workflow) {
         const missing = workflows.missingProof(wf, src);
@@ -267,6 +282,8 @@ class TaskProofService extends BaseService {
         if (typeof params[k] !== "undefined") set[k] = params[k];
       }
       if (location) set.location = location;
+      if (businessAddress) set.business_address = businessAddress;
+      if (linkProofs) set.link_proofs = linkProofs;
       // Each email, phone, account or username is accepted once per task,
       // except on Special Tasks or where an admin approved repeats.
       set.identifiers = workflows.identifiersOf(wf, src, set.account_number || doc.account_number);
@@ -354,6 +371,11 @@ class TaskProofService extends BaseService {
       throw new AppError(404, "Record not found.");
     }
 
+    // Employers reach workers only through DailyHustle: no contact details in a reason.
+    if (!isSystem && (decision === "rejected" || decision === "resubmit")) {
+      const bad = contactGuard.problem(params.rejection_reason);
+      if (bad) throw new AppError(400, bad);
+    }
     // Lock the submission for this review. Only one review can hold the lock,
     // and only a submitted, still-pending proof can be reviewed.
     const locked = await this.model.findOneAndUpdate(
@@ -378,7 +400,13 @@ class TaskProofService extends BaseService {
     if (decision === "rejected" || decision === "resubmit") {
       set.advertiser_rejection_reason = params.rejection_reason;
     }
-    if (decision === "resubmit") set.submission_progress = "STARTED";
+    if (decision === "resubmit") {
+      set.submission_progress = "STARTED";
+      // A fresh window to fix it (the workflow's time limit, and at least a
+      // day), so the slot isn't released the moment it's sent back.
+      const mins = Number((task.workflow && task.workflow.time_limit_minutes) || 0);
+      set.expires_at = new Date(Date.now() + Math.max(mins, 24 * 60) * 60000);
+    }
 
     let updated;
     try {

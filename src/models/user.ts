@@ -12,6 +12,19 @@ const userModel = new mongoose.Schema(
       default: true,
       required: true,
     },
+    // Staff hold: "paused" means signed in but can't take tasks (workers) or
+    // run campaigns (employers). Suspension (status false) blocks sign-in.
+    admin_hold: {
+      state: { type: String, enum: ["none", "paused"], default: "none" },
+      reason: { type: String, maxlength: 500 },
+      by: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+      at: { type: Date },
+    },
+    suspension: {
+      reason: { type: String, maxlength: 500 },
+      by: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+      at: { type: Date },
+    },
     is_deleted: {
       type: Boolean,
       default: false,

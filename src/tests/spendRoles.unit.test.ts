@@ -13,7 +13,7 @@ jest.mock("../models", () => {
     screeningResultModel: { findOne: jest.fn(() => ({ select: () => ({ lean: async () => null }) })) },
     workerListModel: { findOne: jest.fn(() => ({ select: () => ({ lean: async () => null }) })), find: jest.fn(() => ({ select: () => ({ lean: async () => [] }) })) },
     taskModel: mk(), taskProofModel: mk(), userModel: mk(), advertiserModel: mk(), adminModel: mk(), adminRoleModel: mk(),
-    walletModel: mk(), transactionModel: mk(), bonusModel: mk(), referralModel: mk(), settingModel: mk(), proofImageModel: mk(),
+    walletModel: mk(), transactionModel: mk(), bonusModel: mk(), referralModel: mk(), settingModel: mk(), proofImageModel: mk(), platformFundingModel: mk(), reconciliationModel: mk(),
   };
 });
 jest.mock("mongoose", () => {
@@ -54,6 +54,9 @@ beforeEach(() => {
   proofs._notifyUserSubmissionStatus = jest.fn();
   M.walletModel.findOne.mockReturnValue(chain({ _id: "admin", balance: 1e7 }));
   M.taskModel.aggregate.mockResolvedValue([]);
+  M.taskModel.find.mockReturnValue(chain([]));
+  M.taskProofModel.aggregate.mockResolvedValue([]);
+  M.platformFundingModel.aggregate.mockResolvedValue([]);
   M.taskModel.create.mockImplementation(async (p) => ({ _id: TASK, ...p }));
   adminRoles.setCustom([]);
 });
@@ -77,7 +80,8 @@ describe("Second approval for Special Task budgets", () => {
   });
   test("DailyHustle's wallet must cover the task on top of what live tasks may still pay", async () => {
     M.walletModel.findOne.mockReturnValue(chain({ balance: 150000 }));
-    M.taskModel.aggregate.mockResolvedValue([{ _id: null, left: 100000 }]);
+    // An employer campaign still owes ₦60,000 and a Special Task ₦40,000: ₦50,000 is free.
+    M.taskModel.find.mockReturnValue(chain([{ _id: ID(90), slots: { max: 300 }, reward: { amount_per_worker: 200 } }, { _id: ID(91), slots: { max: 200 }, reward: { amount_per_worker: 200 }, is_admin_created: true }]));
     await expect(tasks.create(special({ slots: { max: 300 } }), staff(ADA, "Ada"))).rejects.toThrow("₦50,000 is free and this task needs ₦60,000");
     expect(M.taskModel.create).not.toHaveBeenCalled();
   });
@@ -102,6 +106,18 @@ describe("Second approval for Special Task budgets", () => {
     M.walletModel.findOne.mockReturnValue(chain({ balance: 1000 }));
     await expect(tasks.decideSpend({ id: TASK, decision: "approved" }, staff(BAYO, "Bayo"))).rejects.toThrow("can't cover this");
   });
+  test("a rejected budget can be fixed and sent again; the sender then can't approve it", async () => {
+    M.taskModel.findById.mockReturnValue(chain({ _id: TASK, title: "T", is_admin_created: true, reward: { amount: 120000 }, spend_approval: { status: "rejected", requested_by: ADA, reason: "Too many places" } }));
+    M.taskModel.findOneAndUpdate.mockResolvedValue({ _id: TASK, title: "T" });
+    const r = await tasks.resubmitSpend({ id: TASK, note: "Cut places to 120" }, staff(BAYO, "Bayo"));
+    const [q, upd] = M.taskModel.findOneAndUpdate.mock.calls[0];
+    expect(q).toMatchObject({ "spend_approval.status": "rejected" });
+    expect(upd.$set.spend_approval).toMatchObject({ status: "waiting", requested_by: BAYO, previous_reason: "Too many places", note: "Cut places to 120", resubmitted: true });
+    expect(upd.$set.admin_approval_status).toBe("pending");
+    expect(r.status).toBe("waiting");
+    M.taskModel.findById.mockReturnValue(chain({ _id: TASK, title: "T", reward: { amount: 120000 }, spend_approval: { status: "waiting", requested_by: BAYO } }));
+    await expect(tasks.decideSpend({ id: TASK, decision: "approved" }, staff(BAYO, "Bayo"))).rejects.toThrow("another staff member must approve it");
+  });
   test("two people deciding at once: the second gets a clear message", async () => {
     M.taskModel.findById.mockReturnValue(chain({ _id: TASK, title: "T", reward: { amount: 120000 }, spend_approval: { status: "waiting", requested_by: ADA } }));
     M.taskModel.findOneAndUpdate.mockResolvedValue(null);
@@ -122,8 +138,17 @@ describe("Payout hold for new workers", () => {
     M.taskProofModel.countDocuments.mockResolvedValueOnce(3);
     expect(await hold.decide(task, { user_id: W2 })).toBeNull();
   });
-  test("not held: employer campaigns, Account Opening, or hold switched off", async () => {
+  test("employer campaigns: a new worker's first payouts are held too (clawback window); off when set to 0", async () => {
+    M.taskProofModel.countDocuments.mockResolvedValue(2);
+    expect(await hold.decide({ ...task, is_admin_created: false }, { user_id: W1 })).toMatchObject({ payout_held: true });
+    M.taskProofModel.countDocuments.mockResolvedValue(5);
     expect(await hold.decide({ ...task, is_admin_created: false }, { user_id: W1 })).toBeNull();
+    spendRules.set({ hold_campaigns_first: 0 });
+    M.taskProofModel.countDocuments.mockResolvedValue(0);
+    expect(await hold.decide({ ...task, is_admin_created: false }, { user_id: W1 })).toBeNull();
+    spendRules.set({ hold_campaigns_first: 5 });
+  });
+  test("not held: Account Opening, or hold switched off", async () => {
     expect(await hold.decide({ ...task, bank: { template: "bank_account" } }, { user_id: W1 })).toBeNull();
     spendRules.set({ hold_first: 0 });
     expect(await hold.decide(task, { user_id: W1 })).toBeNull();
@@ -242,7 +267,7 @@ describe("No way round the second approval", () => {
   });
   test("editing can't raise a budget past what was approved; the stored budget follows the edit", async () => {
     const doc = { _id: TASK, is_admin_created: true, category: "Bank App Download (Special)", reward: { amount_per_worker: 200, amount: 80000, spent: 0 }, slots: { max: 400, used: 10 }, spend_approval: { status: "not_needed" } };
-    M.taskModel.findById.mockResolvedValue(doc);
+    M.taskModel.findById.mockReturnValue(chain(doc));
     await expect(tasks.adminUpdate({ id: TASK, slots: { max: 600 } })).rejects.toThrow("needs a second approval");
     M.taskModel.findByIdAndUpdate.mockReturnValue(chain({ _id: TASK }));
     await tasks.adminUpdate({ id: TASK, slots: { max: 450 } }).catch(() => {});

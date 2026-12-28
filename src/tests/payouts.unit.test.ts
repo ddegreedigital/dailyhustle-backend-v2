@@ -99,15 +99,27 @@ describe("withdrawal", () => {
   test("refunds the wallet and marks the record failed if Paystack refuses", async () => {
     models.walletModel.findOneAndUpdate.mockResolvedValue({ balance: 3000 });
     paystack.initiateTransfer.mockResolvedValue({ status: false, message: "No balance" });
+    models.transactionModel.findOneAndUpdate.mockResolvedValue({ _id: "txn1" });
 
     await expect(userService.withdrawal({ amount: 2000 }, USER_ID)).rejects.toThrow("No balance");
 
     const calls = models.walletModel.findOneAndUpdate.mock.calls;
     expect(calls[1]).toEqual([{ user_id: USER_ID }, { $inc: { balance: 2000 } }]);
-    expect(models.transactionModel.findByIdAndUpdate).toHaveBeenCalledWith(
-      "txn1",
+    expect(models.transactionModel.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: "txn1", status: "pending" },
       expect.objectContaining({ status: "failed" }),
     );
+  });
+
+  test("a timeout is NOT refunded: Paystack may have sent it (checked later, never paid twice)", async () => {
+    models.walletModel.findOneAndUpdate.mockResolvedValue({ balance: 3000 });
+    const e = new Error("Unable to confirm") as Error & { definite?: boolean };
+    e.definite = false;
+    paystack.initiateTransfer.mockRejectedValue(e);
+    const out = await userService.withdrawal({ amount: 2000 }, USER_ID);
+    expect(out.pending_confirmation).toBe(true);
+    expect(models.walletModel.findOneAndUpdate).toHaveBeenCalledTimes(1); // the debit only
+    expect(models.transactionModel.findByIdAndUpdate).toHaveBeenCalledWith("txn1", expect.objectContaining({ "metadata.unconfirmed": true }));
   });
 });
 

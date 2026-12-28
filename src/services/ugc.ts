@@ -18,6 +18,7 @@ const mongoose = require("mongoose");
 const { taskModel, userModel, walletModel, transactionModel, ugcJobModel, notificationModel, adminModel } = require("../models");
 const { AppError } = require("../middleware/error");
 const U = require("../utils/ugc");
+const contactGuard = require("../utils/contactGuard");
 const workflows = require("../utils/workflows");
 const logger = require("../logger");
 
@@ -114,7 +115,7 @@ async function refund(task, amount, label, session, extra = {}) {
   return amount;
 }
 /** What one creator place cost the employer for a given part of the pay (pay share + fee + VAT). */
-const placeCost = (task, part) => pricing().extraSlotsCost(part, 1, task.reward.vat_rate ?? 0);
+const placeCost = (task, part) => pricing().extraSlotsCost(part, 1, task.reward.vat_rate ?? 0, pricing().feeRateOf(task));
 
 async function withTx(fn) {
   const session = await mongoose.startSession();
@@ -402,6 +403,7 @@ const svc = {
     const job = await loadJob(task, job_id);
     need(job, ["applied"]);
     const n = String(note || "").trim().slice(0, 300);
+    { const bad = contactGuard.problem(n); if (bad) throw new AppError(400, bad); }
     await move(job, "applied", { status: "declined", declined_at: new Date(), decline_note: n }, "employer", "Not selected");
     toWorker(job, task, "Application not selected", `The employer chose other creators for “${task.title}”.${n ? ` Their note: ${n}` : ""}`);
     return { ok: true };
@@ -426,6 +428,7 @@ const svc = {
     const job = await loadJob(task, job_id);
     need(job, ["concept_review"]);
     const n = String(note || "").trim().slice(0, 800);
+    { const bad = contactGuard.problem(n); if (bad) throw new AppError(400, bad); }
     if (decision === "approve") {
       await move(job, "concept_review", { status: "drafting", "concept.decision": "approved", "concept.note": n, "concept.decided_at": new Date() }, "employer", "Approved the concept");
       toWorker(job, task, "Concept approved", `Your concept for “${task.title}” is approved.${n ? ` Note: ${n}` : ""} Make your draft.`);
@@ -443,6 +446,7 @@ const svc = {
     const job = await loadJob(task, job_id);
     need(job, ["draft_review"]);
     const n = String(note || "").trim().slice(0, 1000);
+    { const bad = contactGuard.problem(n); if (bad) throw new AppError(400, bad); }
     const i = job.drafts.length - 1;
     if (decision === "approve") {
       await move(job, "draft_review", { status: "final", [`drafts.${i}.decision`]: "approved", [`drafts.${i}.feedback`]: n, [`drafts.${i}.decided_at`]: new Date() }, "employer", "Approved the draft");
@@ -580,6 +584,7 @@ const svc = {
     need(job, ["dispute"]);
     const full = pay(task);
     const n = String(note || "").trim().slice(0, 800);
+    { const bad = contactGuard.problem(n); if (bad) throw new AppError(400, bad); }
     if (n.length < 10) throw new AppError(400, "Explain the decision; both sides see it.");
     let paid;
     if (decision === "pay_full") paid = full;

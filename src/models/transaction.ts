@@ -50,6 +50,16 @@ const transactionModel = new mongoose.Schema(
     // currency, rate, payee and bank account; transfer codes; invoice
     // numbers. It was a fixed shape before, which made Mongoose silently drop
     // every other field (so held withdrawals lost their bank account).
+    // Which part of the Admin wallet a platform movement belongs to, so each
+    // can be reported on its own (services/platformMoney.ts):
+    // escrow = employers' campaign money; revenue = DailyHustle's fee income;
+    // vat = VAT owed to the tax office; platform = DailyHustle's own spending
+    // and deposits; gateway = Paystack charges and stamp duty.
+    ledger_bucket: {
+      type: String,
+      enum: ["escrow", "revenue", "vat", "platform", "gateway"],
+      index: true,
+    },
     metadata: {
       type: mongoose.Schema.Types.Mixed,
       default: () => ({}),

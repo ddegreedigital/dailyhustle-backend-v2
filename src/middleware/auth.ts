@@ -35,7 +35,7 @@ const getCurrentUser = async (req, preferredApp = null) => {
   let decode;
 
   try {
-    decode = jwt.verify(token, secretKey);
+    decode = jwt.verify(token, secretKey, { algorithms: ["HS256"] });
   } catch (error) {
     if (error.name === "TokenExpiredError") {
       throw new AppError(440, "Session Expired.");
@@ -293,3 +293,20 @@ module.exports.isLoggedInAdmin = async (req, res, next) => {
 //     next(error);
 //   }
 // };
+
+/**
+ * Blocks task work for a worker, and campaign work for an employer, while
+ * DailyHustle staff have the account on hold. Use after isLoggedIn /
+ * inWorkspace (an employer's team acts for the workspace owner's account).
+ */
+module.exports.notOnHold = async (req, res, next) => {
+  try {
+    const u = req.user && req.user.currentUser;
+    const t = String((u && u.type) || "").toLowerCase();
+    const kind = t === "user" ? "worker" : t === "advertiser" ? "employer" : null;
+    if (kind) await require("../services/accountControl").assertNotOnHold(kind, u._id);
+    next();
+  } catch (error) {
+    next(error);
+  }
+};

@@ -26,6 +26,17 @@ const userController = {
    * @param {Object} req - Express request object
    * @param {Object} req.params - Contains user ID
    */
+  /** Everything about one worker: profile, money, job counts (services/workerProfile). */
+  profile: asyncControllerWrapper(async (req, res) => {
+    sendResponse(200, "Successfully", await require("../../services/workerProfile").summary(req.params.id))(req, res);
+  }),
+  jobs: asyncControllerWrapper(async (req, res) => {
+    sendResponse(200, "Successfully", await require("../../services/workerProfile").jobs(req.params.id, req.query || {}))(req, res);
+  }),
+  money: asyncControllerWrapper(async (req, res) => {
+    sendResponse(200, "Successfully", await require("../../services/workerProfile").money(req.params.id, req.query || {}))(req, res);
+  }),
+
   readSingle: asyncControllerWrapper(async (req, res) => {
     const user = await userService.readSingle(
       { id: req.params.id },
@@ -95,14 +106,15 @@ const userController = {
 
   completeWithdrawal: asyncControllerWrapper(async (req, res) => {
     const { transaction_id } = req.params;
-    const { status, reason } = req.body;
+    const { status, reason, payout_reference } = req.body;
 
     const result = await userService.completeWithdrawal({
       transaction_id,
       status,
       reason,
-    });
-    sendResponse(200, result.message)(req, res);
+      payout_reference,
+    }, req.user.currentUser);
+    sendResponse(200, result.message, result)(req, res);
   }),
 
   getKYCSubmissions: asyncControllerWrapper(async (req, res) => {

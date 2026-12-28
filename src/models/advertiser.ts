@@ -12,6 +12,19 @@ const advertiserModel = new mongoose.Schema(
       default: true,
       required: true,
     },
+    // Staff hold: "paused" means signed in but can't take tasks (workers) or
+    // run campaigns (employers). Suspension (status false) blocks sign-in.
+    admin_hold: {
+      state: { type: String, enum: ["none", "paused"], default: "none" },
+      reason: { type: String, maxlength: 500 },
+      by: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+      at: { type: Date },
+    },
+    suspension: {
+      reason: { type: String, maxlength: 500 },
+      by: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+      at: { type: Date },
+    },
     is_deleted: {
       type: Boolean,
       default: false,
@@ -132,6 +145,23 @@ const advertiserModel = new mongoose.Schema(
         },
       },
     ],
+    // The employer's own Paystack account number. Transfers into it credit
+    // the wallet automatically. This is DailyHustle's receiving account (held
+    // at Paystack's partner bank), not the employer's own bank account.
+    dedicated_account: {
+      status: { type: String, enum: ["none", "creating", "active", "failed"], default: "none" },
+      bank: { type: String, maxlength: 80 },
+      bank_slug: { type: String, maxlength: 60 },
+      account_number: { type: String, maxlength: 20 },
+      account_name: { type: String, maxlength: 160 },
+      customer_code: { type: String, maxlength: 60, index: true },
+      dva_id: { type: String, maxlength: 40 },
+      started_at: Date,
+      created_at: Date,
+      created_by_name: { type: String, maxlength: 120 },
+      last_error: { type: String, maxlength: 200 },
+      last_requery_at: Date,
+    },
     // Details printed on invoices and receipts.
     billing: {
       company_name: { type: String, trim: true, maxlength: 120 },

@@ -7,7 +7,7 @@
  * (services/adminRolesStore.ts); those are kept in memory here via
  * setCustom(), so the check on every request stays fast.
  */
-const ALL = ["view", "staff.manage", "tasks.review", "tasks.manage", "spend.approve", "users.manage", "finance.manage", "content.manage", "settings.manage", "appeals.decide", "export"];
+const ALL = ["view", "staff.manage", "tasks.review", "tasks.manage", "spend.approve", "users.manage", "finance.manage", "content.manage", "settings.manage", "appeals.decide", "export", "records.delete"];
 
 /** What each permission means, in plain words (shown when making a role). */
 const PERMISSIONS: Record<string, string> = {
@@ -15,20 +15,21 @@ const PERMISSIONS: Record<string, string> = {
   "staff.manage": "Invite and remove staff, change roles, make roles. Super Admin only.",
   "tasks.review": "Approve or reject campaigns, submissions and Special Task entries; match provider reports.",
   "tasks.manage": "Create and edit Special Tasks, campaigns and the price list.",
-  "spend.approve": "Give the second approval for Special Tasks paid from DailyHustle's wallet, and release held payouts.",
+  "spend.approve": "Give the second approval for Special Tasks paid from DailyHustle's wallet, confirm money added to it, and release held payouts.",
   "users.manage": "Workers and employers: status, ID checks, privacy requests.",
   "finance.manage": "Withdrawals, money ledger, funding and payout settings.",
   "content.manage": "Policies and terms, broadcasts and messages.",
   "settings.manage": "Platform settings: fees, VAT, bundle rates, approval limits.",
   "appeals.decide": "Decide workers' and employers' appeals.",
   export: "Download data as CSV.",
+  "records.delete": "Delete workers', employers' accounts and stopped campaigns for good. Super Admin only.",
 };
 /** Only built-in Super Admin may hold these; a made role never can (stops a role giving itself more power). */
-const RESERVED = ["staff.manage"];
+const RESERVED = ["staff.manage", "records.delete"];
 
 const BUILT_IN: Record<string, string[]> = {
   "Super Admin": ALL,
-  Admin: ALL.filter((p) => p !== "staff.manage"),
+  Admin: ALL.filter((p) => !RESERVED.includes(p)),
   Finance: ["view", "finance.manage", "spend.approve", "export"],
   Reviewer: ["view", "tasks.review", "appeals.decide"],
   Support: ["view", "users.manage", "appeals.decide"],
@@ -37,7 +38,7 @@ const BUILT_IN: Record<string, string[]> = {
 
 const DESCRIPTIONS: Record<string, string> = {
   "Super Admin": "Everything, including staff and roles.",
-  Admin: "Everything except staff and roles.",
+  Admin: "Everything except staff, roles and deleting accounts.",
   Finance: "Withdrawals, money ledger, payout settings, second approvals, exports.",
   Reviewer: "Approves campaigns and submissions, decides appeals.",
   Support: "Workers and employers: status, ID checks, appeals.",
@@ -61,8 +62,32 @@ const RULES: Array<[RegExp, string | null, string]> = [
   [/\/admin\/staff/, null, "staff.manage"],
   [/\/admin\/roles/, null, "staff.manage"],
   [/\/admin\/me$/, null, "view"],
+  // Deleting for good: Super Admin only. Checking what blocks a delete is a read.
+  [/\/admin\/accounts\/[^/]+\/[^/]+\/delete-check/, "GET", "view"],
+  [/\/admin\/accounts\/[^/]+\/[^/]+\/delete$/, null, "records.delete"],
+  [/\/admin\/campaigns\/[^/]+\/delete$/, null, "records.delete"],
+  [/\/tasks\/[^/]+\/admins$/, "DELETE", "records.delete"],
+  [/\/admin\/accounts/, "GET", "view"],
+  [/\/admin\/accounts/, null, "users.manage"],
+  [/\/admin\/campaigns/, null, "tasks.manage"],
+  [/\/admin\/conversations/, "GET", "view"],
+  [/\/admin\/conversations/, null, "users.manage"],
   [/\/admin\/exports/, null, "export"],
   [/\/dashboard\/details\/csv/, null, "export"],
+  // VAT owed and reconciliation: anyone can view; Finance runs a check.
+  [/\/admin\/vat/, "GET", "view"],
+  [/\/admin\/reconcile/, "GET", "view"],
+  [/\/admin\/reconcile/, null, "finance.manage"],
+  // Adding DailyHustle's own money: Finance records, a second person confirms.
+  [/\/admin\/platform-wallet/, null, "finance.manage"],
+  [/\/admin\/employer-withdrawals/, null, "finance.manage"],
+  [/\/admin\/company-account/, "GET", "finance.manage"],
+  [/\/admin\/company-account/, null, "staff.manage"],
+  [/\/admin\/held-payouts/, "GET", "view"],
+  [/\/admin\/held-payouts/, null, "tasks.review"],
+  [/\/admin\/platform-funding\/[^/]+\/decision/, null, "spend.approve"],
+  [/\/admin\/platform-funding/, "GET", "view"],
+  [/\/admin\/platform-funding/, null, "finance.manage"],
   [/\/admin\/ledger/, null, "finance.manage"],
   [/\/admin\/funding/, null, "finance.manage"],
   [/\/admin\/privacy/, "GET", "view"],

@@ -334,7 +334,7 @@ class AdvertiserService extends BaseService {
     }
   }
 
-  adminRead = asyncLibWrapper(async (params: { pageNo?: number | string; limitNo?: number | string; filter?: string; order?: number | string; search?: string; download?: unknown; status?: string } = {}) => {
+  adminRead = asyncLibWrapper(async (params: { pageNo?: number | string; limitNo?: number | string; filter?: string; order?: number | string; search?: string; download?: unknown; status?: string; hold?: string } = {}) => {
     const {
       pageNo,
       limitNo,
@@ -345,6 +345,7 @@ class AdvertiserService extends BaseService {
       search,
       download,
       status,
+      hold,
     } = params;
 
     const query = {
@@ -353,6 +354,13 @@ class AdvertiserService extends BaseService {
 
     if (status) {
       query["status"] = status === "true";
+    }
+    // "On hold" (staff pause): signed in, but no tasks or campaigns.
+    if (hold === "paused") {
+      query["status"] = true;
+      query["admin_hold.state"] = "paused";
+    } else if (status === "true") {
+      query["admin_hold.state"] = { $ne: "paused" };
     }
 
     const pipeline = [
@@ -413,6 +421,8 @@ class AdvertiserService extends BaseService {
           last_name: 1,
           email: 1,
           status: 1,
+          "admin_hold.state": 1,
+          "admin_hold.reason": 1,
           total_tasks: { $size: "$tasks" },
           total_spent: { $sum: "$transactions.amount" },
         },

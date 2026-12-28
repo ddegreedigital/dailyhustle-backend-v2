@@ -11,12 +11,15 @@
  * - fast_entries: more than this many entries from one worker on one task in
  *   10 minutes is flagged for review.
  */
-const DEFAULTS: Record<string, number> = { second_approval_over: 100000, hold_first: 3, hold_days: 2, fast_entries: 10 };
+// hold_campaigns_first: a new worker's first N approved payouts on employer
+// campaigns also wait hold_days, so fraud found in that time costs nobody.
+const DEFAULTS: Record<string, number> = { second_approval_over: 100000, hold_first: 3, hold_days: 2, fast_entries: 10, hold_campaigns_first: 5 };
 const LIMITS: Record<string, [number, number, string]> = {
   second_approval_over: [0, 100000000, "Second approval limit"],
   hold_first: [0, 50, "Entries held for new workers"],
   hold_days: [1, 14, "Days a payout is held"],
   fast_entries: [3, 200, "Entries in 10 minutes before a flag"],
+  hold_campaigns_first: [0, 50, "Campaign payouts held for new workers"],
 };
 let cur: Record<string, number> = { ...DEFAULTS };
 

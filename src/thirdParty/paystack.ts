@@ -183,10 +183,108 @@ class PaystackService {
       logger.error(
         error.response?.data?.message || error.message || "Transfer initiation failed"
       );
-      throw new AppError(
-        502,
-        "We couldn't send your payout right now. Your wallet balance is safe — please try again shortly."
+      // Only a clear refusal from Paystack (a 4xx answer) means no money
+      // left. A timeout or a 5xx may still have gone through, so it is
+      // marked "unknown" and settled later by verifyTransfer, never refunded
+      // straight away (that could pay the worker twice).
+      const status = error.response && error.response.status;
+      const definite = Boolean(status && status >= 400 && status < 500);
+      const e = new AppError(
+        definite ? 400 : 502,
+        definite
+          ? error.response?.data?.message || "Paystack refused the transfer."
+          : "Unable to confirm the withdrawal with Paystack yet.",
       );
+      e.definite = definite;
+      throw e;
+    }
+  }
+
+  /** What Paystack knows about a transfer we sent with our own reference. */
+  async verifyTransfer(reference: string) {
+    const key = this._requireKey();
+    try {
+      const r = await axios.get(`${this.baseURL}/transfer/verify/${encodeURIComponent(reference)}`, {
+        headers: { Authorization: `Bearer ${key}` }, timeout: 15000,
+      });
+      return { found: true, data: (r.data && r.data.data) || {} };
+    } catch (error) {
+      if (error.response && error.response.status === 404) return { found: false };
+      throw new AppError(502, "Paystack didn't answer. Try again later.");
+    }
+  }
+
+  /** DailyHustle's Paystack balance in naira (for reconciliation). */
+  async getBalance() {
+    const key = this._requireKey();
+    try {
+      const r = await axios.get(`${this.baseURL}/balance`, {
+        headers: { Authorization: `Bearer ${key}` }, timeout: 15000,
+      });
+      const rows = (r.data && r.data.data) || [];
+      const ngn = rows.find((x: { currency?: string }) => x.currency === "NGN") || rows[0];
+      if (!ngn) throw new Error("no balance returned");
+      return Math.round(Number(ngn.balance)) / 100;
+    } catch (error) {
+      logger.error(error.response?.data?.message || error.message);
+      throw new AppError(502, "Paystack didn't return the balance. Try again, or enter it from the Paystack dashboard.");
+    }
+  }
+
+  /*
+   * Dedicated virtual accounts (a bank account number for each employer).
+   * Paystack: create the customer, then the account. Errors say plainly what
+   * went wrong; `needsValidation` is set when Paystack wants identity checks
+   * (DailyHustle never collects BVN for this, so that has to be decided first).
+   */
+  _dvaError(error: { response?: { status?: number; data?: { message?: string } }; message?: string }, fallback: string) {
+    const msg = String(error.response?.data?.message || error.message || "");
+    logger.error(msg || fallback);
+    const e = new AppError(error.response && error.response.status && error.response.status < 500 ? 400 : 502, fallback);
+    e.needsValidation = /validat|identif|bvn/i.test(msg);
+    e.providerMessage = msg.slice(0, 200);
+    return e;
+  }
+
+  async createCustomer({ email, first_name, last_name, phone }: { email: string; first_name?: string; last_name?: string; phone?: string }) {
+    const key = this._requireKey();
+    try {
+      const r = await axios.post(`${this.baseURL}/customer`, { email, first_name, last_name, phone }, {
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, timeout: 15000,
+      });
+      return (r.data && r.data.data) || {};
+    } catch (error) {
+      throw this._dvaError(error, "Paystack couldn't set up the customer record. Try again later.");
+    }
+  }
+
+  async createDedicatedAccount({ customer, preferred_bank, first_name, last_name, phone }: {
+    customer: string; preferred_bank?: string; first_name?: string; last_name?: string; phone?: string;
+  }) {
+    const key = this._requireKey();
+    try {
+      const r = await axios.post(`${this.baseURL}/dedicated_account`, { customer, preferred_bank, first_name, last_name, phone }, {
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, timeout: 20000,
+      });
+      return (r.data && r.data.data) || {};
+    } catch (error) {
+      throw this._dvaError(error, "Paystack couldn't create the account number. Try again later.");
+    }
+  }
+
+  /** Ask Paystack to re-check an account for transfers it hasn't told us about (it then sends the webhook again). */
+  async requeryDedicatedAccount({ account_number, provider_slug, date }: {
+    account_number: string; provider_slug?: string; date?: string;
+  }) {
+    const key = this._requireKey();
+    try {
+      const r = await axios.get(`${this.baseURL}/dedicated_account/requery`, {
+        params: { account_number, provider_slug, ...(date ? { date } : {}) },
+        headers: { Authorization: `Bearer ${key}` }, timeout: 15000,
+      });
+      return r.data || {};
+    } catch (error) {
+      throw this._dvaError(error, "Paystack didn't answer. Try again in a few minutes.");
     }
   }
 }

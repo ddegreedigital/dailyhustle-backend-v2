@@ -41,6 +41,7 @@ const BANK_MAX_WAITING = 50;
 const SETTLE_DAYS = 90;
 const BUNDLE = require("../utils/bundleKey");
 const reviewFlow = require("../utils/reviewFlow");
+const taskLinks = require("../utils/taskLinks");
 const webhooks = require("./webhooks");
 
 class TaskService extends BaseService {
@@ -186,6 +187,10 @@ class TaskService extends BaseService {
     } else {
       delete params.business;
     }
+    // Several links in one task (up to 10): each worker proves every link.
+    try { params.links = taskLinks.clean(params.links, params.category); } catch (m) { throw new AppError(400, String(m)); }
+    if (params.links.length) params.task_site = params.links[0].url;
+    const nLinks = taskLinks.count(params);
     const perWorker = Number(params.reward?.amount_per_worker);
     const workers = Number(params.slots?.max);
 
@@ -198,6 +203,7 @@ class TaskService extends BaseService {
           subCategory: params.sub_category,
           perWorker,
           workers,
+          links: nLinks,
           ...(bundle && bundle.fee_rate ? { feeRate: bundle.fee_rate } : {}),
           ...((isBrief || isUgc) && { minWorkers: 1 }),
         });
@@ -328,6 +334,23 @@ class TaskService extends BaseService {
       params.task_site = params.bank.link;
     } else {
       delete params.bank;
+    }
+    // Staff campaigns (Special Tasks included) keep to the minimum pay set on
+    // the Prices page, like employers' campaigns. Platform-made templates
+    // (account opening) are priced by their milestones, checked the same way.
+    if (!isAdvertiser) {
+      const one = pricing.minimumPrice(params.category, params.sub_category);
+      if (one === null) throw new AppError(400, `"${params.sub_category}" under "${params.category}" isn't on the price list, or is paused. Add it or switch it on in Prices first.`);
+      const floor = pricing.round2(one * nLinks);
+      const per = Number(params.reward && params.reward.amount_per_worker);
+      if (!(per >= floor)) throw new AppError(400, `Pay at least ₦${floor.toLocaleString("en-NG")} per ${specialRules.isSpecial(params.category) ? "entry" : "worker"} for "${params.sub_category}" (the minimum set in Prices).`);
+    }
+    // Special Tasks (staff): what each entry needs, limits, and repeats.
+    if (!isAdvertiser && specialRules.isSpecial(params.category) && !(params.bank && params.bank.template === bankTemplate.KEY)) {
+      try { params.special = specialRules.clean(params.special || {}); } catch (m: unknown) { throw new AppError(400, (m as { message?: string })?.message || String(m)); }
+      params.workflow = { ...params.workflow, ...specialRules.workflowFor(params.special, (params.approval && params.approval.mode) || params.workflow.review) };
+    } else {
+      delete params.special;
     }
     delete params.template;
     // Employers may ask for exceptions; an admin decides.
@@ -484,21 +507,32 @@ class TaskService extends BaseService {
    * What live platform-paid tasks may still pay out: budget minus what's been
    * paid, for staff-created tasks that are live or waiting for approval.
    */
-  _platformCommitted = async (excludeId?: any) => {
-    const match: Record<string, any> = { is_admin_created: true, is_archived: { $ne: true }, admin_approval_status: { $in: ["approved", "pending"] }, completion_status: { $nin: ["Closed", "Completed"] }, closed_at: null };
-    if (excludeId) match._id = { $ne: new mongoose.Types.ObjectId(String(excludeId)) };
-    const rows = await taskModel.aggregate([{ $match: match }, { $group: { _id: null, left: { $sum: { $max: [0, { $subtract: [{ $ifNull: ["$reward.amount", 0] }, { $ifNull: ["$reward.spent", 0] }] }] } } } }]);
-    return pricing.round2((rows && rows[0] && rows[0].left) || 0);
+  _platformCommitted = async (excludeId?: unknown) => {
+    // The platform wallet also holds employers' campaign money, so a Special
+    // Task may only use what's left after every live campaign is covered.
+    const o = await require("./ledger").owed();
+    let mine = 0;
+    if (excludeId) {
+      const t = await taskModel.findById(excludeId).select("slots reward is_admin_created").lean();
+      if (t && t.is_admin_created) mine = Math.max(0, Number(t.reward?.amount || 0) - Number(t.reward?.spent || 0));
+    }
+    // VAT collected on fees belongs to the tax office until it's paid.
+    const vatOwed = await require("./vat").owed();
+    // Rewards and bonuses DailyHustle owes but couldn't pay yet come first.
+    const prm = require("../models").platformRewardModel;
+    const q = prm ? await prm.aggregate([{ $match: { status: "queued" } }, { $group: { _id: null, a: { $sum: "$amount" } } }]) : [];
+    const queued = (q && q[0] && q[0].a) || 0;
+    return pricing.round2(Math.max(0, o.employer + o.special + vatOwed + queued - mine));
   };
 
-  _assertPlatformCovers = async (amount: number, excludeId?: any) => {
+  _assertPlatformCovers = async (amount: number, excludeId?: unknown) => {
     const wallet = await walletModel.findOne({ account: "Admin" }).select("balance").lean();
     if (!wallet) throw new AppError(500, "DailyHustle's wallet was not found.");
     const committed = await this._platformCommitted(excludeId);
     const free = pricing.round2((wallet.balance || 0) - committed);
     if (free < amount) {
       const n = (x: number) => `₦${Number(x).toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
-      throw new AppError(400, `DailyHustle's wallet can't cover this. It holds ${n(wallet.balance || 0)}, live Special Tasks may still pay ${n(committed)}, so ${n(Math.max(0, free))} is free and this task needs ${n(amount)}. Fund the platform wallet or lower the budget.`);
+      throw new AppError(400, `DailyHustle's wallet can't cover this. It holds ${n(wallet.balance || 0)}, live campaigns, Special Tasks and VAT owed take ${n(committed)}, so ${n(Math.max(0, free))} is free and this task needs ${n(amount)}. Add money to DailyHustle's wallet (Approvals page) or lower the budget.`);
     }
     return { balance: wallet.balance || 0, committed, free };
   };
@@ -509,8 +543,12 @@ class TaskService extends BaseService {
     const waiting = await taskModel.find({ "spend_approval.status": "waiting", is_archived: { $ne: true } }).select(pick).populate("advertiser_id", "company_name first_name last_name").sort({ createdAt: -1 }).limit(200).lean();
     const decided = await taskModel.find({ "spend_approval.status": { $in: ["approved", "rejected"] } }).select(pick).populate("advertiser_id", "company_name first_name last_name").sort({ "spend_approval.decided_at": -1 }).limit(30).lean();
     const wallet = await walletModel.findOne({ account: "Admin" }).select("balance").lean();
-    const committed = await this._platformCommitted();
-    return { waiting, decided, wallet: { balance: (wallet && wallet.balance) || 0, committed }, rules: spendRules.get() };
+    const o = await require("./ledger").owed();
+    const vatOwed = await require("./vat").owed();
+    const prm = require("../models").platformRewardModel;
+    const qa = prm ? await prm.aggregate([{ $match: { status: "queued" } }, { $group: { _id: null, a: { $sum: "$amount" } } }]) : [];
+    const queuedRewards = pricing.round2((qa && qa[0] && qa[0].a) || 0);
+    return { waiting, decided, wallet: { queued_rewards: queuedRewards, balance: (wallet && wallet.balance) || 0, committed: pricing.round2(o.employer + o.special + vatOwed), employer_owed: o.employer, special_owed: o.special, vat_owed: vatOwed }, rules: spendRules.get() };
   });
 
   /**
@@ -532,6 +570,37 @@ class TaskService extends BaseService {
     if (!doc) throw new AppError(409, "Someone else has just decided this task. Refresh the list.");
     if (decision === "approved") this._notifyActiveUsers(doc);
     return { id: String(doc._id), title: doc.title, decision, by: who };
+  });
+
+  /**
+   * A Special Task whose budget another staff member rejected: fix it (pay,
+   * places) with the normal edit, then send it for a second approval again.
+   * The person sending it can't approve it.
+   */
+  resubmitSpend = asyncLibWrapper(async ({ id, note }: { id: unknown; note?: unknown }, actor: { _id?: unknown; first_name?: string; last_name?: string; name?: string; email?: string } = {}) => {
+    if (!mongoose.isValidObjectId(id)) throw new AppError(404, "Task not found.");
+    const task = await taskModel.findById(id).select("title reward slots spend_approval admin_approval_status closed_at is_admin_created").lean();
+    if (!task || !task.is_admin_created) throw new AppError(404, "Task not found.");
+    if (!task.spend_approval || task.spend_approval.status !== "rejected") throw new AppError(400, "Only a Special Task whose budget was rejected can be sent again.");
+    if (task.closed_at) throw new AppError(400, "This task is closed. Create a new one instead.");
+    const rules = spendRules.get();
+    const budget = Number(task.reward && task.reward.amount) || 0;
+    const who = [actor.first_name, actor.last_name].filter(Boolean).join(" ") || actor.name || actor.email || "Staff";
+    const needs = spendRules.needsSecondApproval(budget);
+    const set = {
+      spend_approval: {
+        status: needs ? "waiting" : "not_needed", budget, over: Number(rules.second_approval_over || 0),
+        requested_by: actor._id, requested_by_name: who, requested_at: new Date(),
+        resubmitted: true, previous_reason: task.spend_approval.reason || null, note: String(note || "").trim().slice(0, 500) || null,
+      },
+      admin_approval_status: needs ? "pending" : "approved",
+      admin_rejection_reason: null,
+    };
+    if (!needs) await this._assertPlatformCovers(budget, id);
+    const doc = await taskModel.findOneAndUpdate({ _id: id, "spend_approval.status": "rejected" }, { $set: set }, { new: true });
+    if (!doc) throw new AppError(409, "Someone else has just changed this task. Refresh the page.");
+    if (!needs) this._notifyActiveUsers(doc);
+    return { id: String(doc._id), title: doc.title, status: set.spend_approval.status };
   });
 
   _resolveTaskLinkReferrer = async (referrerId, workerId) => {
@@ -619,14 +688,18 @@ class TaskService extends BaseService {
     // which can take days, so they don't block the next customer. Only an
     // entry not yet sent counts as open, and at most 50 may wait at once.
     const isBank = task.bank && task.bank.template === bankTemplate.KEY;
-    const hasOpenAttempt = isBank
+    // Special Tasks work the same way: entries already sent wait for review
+    // and never block the next one; only an entry not yet sent is open.
+    const entriesMode = isBank || specialRules.isSpecial(task.category);
+    const hasOpenAttempt = entriesMode
       ? Boolean(await taskProofModel.findOne({ task_id, user_id, submission_progress: "STARTED", approval_status: { $in: ["pending", "resubmit"] } }).select("_id"))
       : taskProof && ["pending", "resubmit"].includes(taskProof.approval_status);
+    if (!isBank && entriesMode && !hasOpenAttempt) await this._specialRoom(task, user_id, 1);
     if (isBank && !hasOpenAttempt) {
       const waiting = await taskProofModel.countDocuments({ task_id, user_id, submission_progress: "UPLOADED_PROOF", approval_status: "pending" });
       if (waiting >= BANK_MAX_WAITING) throw new AppError(400, `You have ${BANK_MAX_WAITING} entries waiting for the bank to confirm. Send more once some are confirmed.`);
     }
-    if (isBank && hasOpenAttempt) {
+    if (entriesMode && hasOpenAttempt) {
       taskProof = await taskProofModel.findOne({ task_id, user_id, submission_progress: "STARTED", approval_status: { $in: ["pending", "resubmit"] } }).sort({ createdAt: -1 });
     }
 
@@ -691,10 +764,11 @@ class TaskService extends BaseService {
     // Proof sent with the start call is a real submission: it goes through
     // the same checks as any submission (workflow fields, one-use details,
     // time limit) and is marked as sent, so it reaches review and payment.
-    if (src && taskProof.submission_progress === "STARTED") {
+    if ((src || (Array.isArray(params.link_proofs) && params.link_proofs.length)) && taskProof.submission_progress === "STARTED") {
       taskProof = await taskProofService.update({
         id: taskProof._id,
         src,
+        ...(Array.isArray(params?.link_proofs) && { link_proofs: params.link_proofs }),
         ...(typeof params?.account_number !== "undefined" && { account_number: params.account_number }),
         ...(typeof params?.account_name !== "undefined" && { account_name: params.account_name }),
         ...(typeof params?.amount_deposited !== "undefined" && { amount_deposited: params.amount_deposited }),
@@ -1156,7 +1230,7 @@ class TaskService extends BaseService {
   resubmit = asyncLibWrapper(async (params) => {
     const { task_id, user_id, src } = params;
 
-    if (!task_id || !user_id || !src) {
+    if (!task_id || !user_id || (!src && !(Array.isArray(params.link_proofs) && params.link_proofs.length))) {
       throw new AppError(400, "Please enter relevant parameters.");
     }
 
@@ -1171,19 +1245,16 @@ class TaskService extends BaseService {
       throw new AppError(404, "No resubmit task found for this user.");
     }
 
-    // Update taskProof with new proof and reset status
+    // The fixed proof goes through the same checks as a first submission
+    // (workflow fields, one screenshot per link, time limit, one-use details).
+    // A worker sent back to fix may already be at UPLOADED_PROOF on older data.
+    if (taskProof.submission_progress !== "STARTED") {
+      await taskProofModel.updateOne({ _id: taskProof._id }, { $set: { submission_progress: "STARTED" } });
+    }
+    await taskProofService.update({ id: taskProof._id, src, link_proofs: params.link_proofs, user: { _id: user_id, type: "User" } });
     const updated_proof = await taskProofModel.findByIdAndUpdate(
       taskProof._id,
-      {
-        $set: {
-          src,
-          approval_status: "pending",
-          advertiser_approval_status: "pending",
-          submission_progress: "UPLOADED_PROOF",
-          date_submitted: new Date(),
-          advertiser_approval_date: null,
-        },
-      },
+      { $set: { advertiser_approval_status: "pending", advertiser_approval_date: null } },
       { new: true },
     );
 
@@ -1392,6 +1463,7 @@ class TaskService extends BaseService {
           "slots.max": 1,
           "slots.used": 1,
           task_site: 1,
+          links: 1,
           createdAt: 1,
           updatedAt: 1,
           "approval.mode": 1,
@@ -1500,6 +1572,10 @@ class TaskService extends BaseService {
     }
 
     // Plain settings the employer may change at any time.
+    if (params.status === true && existingTask.status === false) {
+      if (existingTask.admin_pause && existingTask.admin_pause.by) throw new AppError(403, "DailyHustle staff paused this campaign, so only they can resume it. Contact support.");
+      await require("./accountControl").assertNotOnHold("employer", existingTask.advertiser_id);
+    }
     if (typeof params.status === "boolean") set.status = params.status;
     if (typeof params.approval?.num_days !== "undefined") set["approval.num_days"] = params.approval.num_days;
     if (params.approval?.mode && existingTask.admin_approval_status !== "approved") set["approval.mode"] = params.approval.mode;
@@ -1518,6 +1594,17 @@ class TaskService extends BaseService {
       set["approval.mode"] = (set.workflow as { review?: unknown }).review;
     }
 
+    // Links: the addresses can be corrected, but not how many there are (the
+    // price was worked out per link).
+    if (Array.isArray(params.links)) {
+      let next: Array<{ url: string; label: string }>;
+      try { next = taskLinks.clean(params.links, existingTask.category); } catch (m) { throw new AppError(400, String(m)); }
+      if (next.length !== (existingTask.links || []).length) throw new AppError(400, "The number of links can't change after posting. Post a new campaign for more links.");
+      if (JSON.stringify(next) !== JSON.stringify((existingTask.links || []).map((l: { url: string; label?: string }) => ({ url: l.url, label: l.label || "" })))) {
+        set.links = next; params.task_site = next[0].url;
+      }
+    }
+
     // What workers read. Changing it on a live campaign sends it back for review.
     const contentKeys = ["title", "description", "instructions", "task_site", "review_type"];
     let contentChanged = false;
@@ -1527,6 +1614,7 @@ class TaskService extends BaseService {
     if (Array.isArray(params.attachment) && JSON.stringify(params.attachment) !== JSON.stringify(existingTask.attachment || [])) {
       set.attachment = params.attachment; contentChanged = true;
     }
+    if (set.links) contentChanged = true;
     if (Array.isArray(params.closed_review_options)) {
       params.closed_review_options = reviewFlow.tidy(params.closed_review_options);
     }
@@ -1568,7 +1656,7 @@ class TaskService extends BaseService {
     }
     const extra = newMax - existingTask.slots.max;
     if (extra > 0) {
-      const cost = pricing.extraSlotsCost(existingTask.reward.amount_per_worker, extra, existingTask.reward.vat_rate ?? 0);
+      const cost = pricing.extraSlotsCost(existingTask.reward.amount_per_worker, extra, existingTask.reward.vat_rate ?? 0, pricing.feeRateOf(existingTask));
       const session = await mongoose.startSession();
       try {
         await session.withTransaction(async () => {
@@ -1720,7 +1808,7 @@ class TaskService extends BaseService {
           metadata: { topup: { workers: n, per, fee: quote.fee, fee_rate: pricing.feeRateOf(task), vat: quote.vat, vat_rate: task.reward.vat_rate ?? 0, title: task.title, reopened: Boolean(task.closed_at) } },
         }], { session });
         const update: Record<string, any> = {
-          $set: { "slots.max": base + n, completion_status: "Active", status: true, closed_at: null, last_topped_up_at: new Date() },
+          $set: { "slots.max": base + n, completion_status: "Active", status: true, closed_at: null, closed_settled_at: null, last_topped_up_at: new Date() },
           $inc: { "reward.amount": cost },
         };
         if (addReviews) update.$set.closed_review_options = keepReviews.concat(addReviews);
@@ -1783,7 +1871,7 @@ class TaskService extends BaseService {
         if (claimed.bank && claimed.bank.by_employer) {
           await this.model.updateOne({ _id: id }, { $set: { "bank.kept_entries": paidOrOpen } }, { session });
         }
-        refund = pricing.extraSlotsCost(claimed.reward.amount_per_worker, slotsToRefund, claimed.reward.vat_rate ?? 0);
+        refund = pricing.extraSlotsCost(claimed.reward.amount_per_worker, slotsToRefund, claimed.reward.vat_rate ?? 0, pricing.feeRateOf(claimed));
         // Never return more than was charged and not yet refunded.
         refund = Math.min(refund, pricing.round2((claimed.reward.amount || 0) - (claimed.refunded_amount || 0)));
         if (refund <= 0) { refund = 0; return; }
@@ -1852,7 +1940,7 @@ class TaskService extends BaseService {
         );
         const kept = Number(claimed.bank.kept_entries) || 0;
         const left = pricing.round2(kept * (claimed.reward.amount_per_worker || 0) - (claimed.reward.spent || 0));
-        refund = left > 0 ? pricing.extraSlotsCost(left, 1, claimed.reward.vat_rate ?? 0) : 0;
+        refund = left > 0 ? pricing.extraSlotsCost(left, 1, claimed.reward.vat_rate ?? 0, pricing.feeRateOf(claimed)) : 0;
         refund = Math.min(refund, pricing.round2((claimed.reward.amount || 0) - (claimed.refunded_amount || 0)));
         if (refund <= 0) { refund = 0; return; }
         const adminWallet = await walletModel.findOne({ account: "Admin" }).session(session);
@@ -1869,6 +1957,63 @@ class TaskService extends BaseService {
       await session.endSession();
     }
     return { refunded: refund };
+  });
+
+  /**
+   * When a campaign is closed, places with work still open (waiting for
+   * review, sent back to fix, or a rejection under appeal) keep their money.
+   * Once every one of them is decided, whatever was not paid goes back to the
+   * employer: its pay, fee and VAT. Before this, a rejection after closing
+   * left that money in the Admin wallet for good. Runs hourly; safe to repeat.
+   */
+  unusedPayOf = (t: { reward?: { fee_rate?: number; vat_rate?: number; amount?: number; spent?: number }; refunded_amount?: number }) => {
+    const fr = pricing.feeRateOf(t);
+    const vr = Number(t.reward?.vat_rate ?? 0) / 100;
+    const net = Math.max(0, (Number(t.reward?.amount) || 0) - (Number(t.refunded_amount) || 0));
+    const payPart = net / (1 + fr * (1 + vr));
+    return pricing.round2(Math.max(0, payPart - (Number(t.reward?.spent) || 0)));
+  };
+
+  settleClosed = asyncLibWrapper(async (id) => {
+    const t = await this.model.findById(id).lean();
+    if (!t || !t.closed_at || t.closed_settled_at || t.is_admin_created || t.admin_approval_status === "rejected") return { refunded: 0, skipped: true };
+    const perUse = (t.data && t.data.template === "data_work") || (t.creative && t.creative.template === "creative") || (t.ugc && t.ugc.template) || (t.bank && t.bank.by_employer);
+    if (perUse) return { refunded: 0, skipped: true };
+    const open = await taskProofModel.countDocuments({ task_id: id, $or: [{ approval_status: { $in: ["pending", "resubmit"] } }, { approval_status: "rejected", "appeal.status": "open" }, { approval_status: "approved", payout_held: true }] });
+    if (open > 0) return { refunded: 0, waiting: open };
+    const session = await mongoose.startSession();
+    let refund = 0;
+    try {
+      await session.withTransaction(async () => {
+        const claimed = await this.model.findOneAndUpdate({ _id: id, closed_at: { $ne: null }, closed_settled_at: null }, { $set: { closed_settled_at: new Date() } }, { session, new: true });
+        if (!claimed) return;
+        const unused = this.unusedPayOf(claimed);
+        if (unused < 0.5) return; // rounding only
+        refund = Math.min(pricing.extraSlotsCost(unused, 1, claimed.reward.vat_rate ?? 0, pricing.feeRateOf(claimed)), pricing.round2((claimed.reward.amount || 0) - (claimed.refunded_amount || 0)));
+        if (refund <= 0) { refund = 0; return; }
+        const admin = await walletModel.findOneAndUpdate({ account: "Admin", balance: { $gte: refund } }, { $inc: { balance: -refund } }, { session, new: true });
+        if (!admin) throw new AppError(500, "The Admin wallet can't cover this refund. Run a reconciliation.");
+        await walletModel.findOneAndUpdate({ advertiser_id: claimed.advertiser_id, account: "Advertiser" }, { $inc: { balance: refund }, $setOnInsert: { account: "Advertiser" } }, { session, upsert: true });
+        await this.model.updateOne({ _id: id }, { $inc: { refunded_amount: refund } }, { session });
+        await transactionModel.create([{
+          reference: `TASK-SETTLE-CLOSED-${id}-${claimed.closed_at.getTime()}`, amount: refund, currency: claimed.reward.currency || "NGN", status: "success", type: "Credit",
+          description: `Money kept for open work returned: ${claimed.title}`, advertiser_id: claimed.advertiser_id, is_task: true, task_id: id, ledger_bucket: "escrow",
+        }], { session });
+      });
+    } finally {
+      await session.endSession();
+    }
+    return { refunded: refund };
+  });
+
+  settleClosedAll = asyncLibWrapper(async () => {
+    const rows = await this.model.find({ closed_at: { $ne: null }, closed_settled_at: null, is_admin_created: { $ne: true }, admin_approval_status: { $ne: "rejected" }, "data.template": { $ne: "data_work" }, "creative.template": { $ne: "creative" }, "ugc.template": null, "bank.by_employer": { $ne: true } }).select("_id").limit(500).lean();
+    let settled = 0;
+    let refunded = 0;
+    for (const r of rows || []) {
+      try { const o = await this.settleClosed(r._id); if (o.refunded > 0) { settled += 1; refunded = pricing.round2(refunded + o.refunded); } } catch (err) { logger.error(err); }
+    }
+    return { checked: (rows || []).length, settled, refunded };
   });
 
   /** Nightly: settle closed Account Opening campaigns 90 days after closing. */
@@ -1930,7 +2075,14 @@ class TaskService extends BaseService {
         await this._assertPlatformCovers(pricing.round2(newBudget - Number(doc.reward?.spent || 0)), doc._id);
       }
     }
-    const ALLOWED = ["title", "description", "instructions", "task_site", "min_duration", "complexity_rating", "is_screenshot_required", "attachment", "status", "country", "countries", "review_type", "closed_review_options", "category", "sub_category"];
+    if (Array.isArray(params.links)) {
+      let next: Array<{ url: string; label: string }>;
+      try { next = taskLinks.clean(params.links, doc.category); } catch (m) { throw new AppError(400, String(m)); }
+      if (next.length !== (doc.links || []).length) throw new AppError(400, "The number of links can't change after posting.");
+      params.task_site = next.length ? next[0].url : params.task_site;
+      params.links = next;
+    }
+    const ALLOWED = ["links", "title", "description", "instructions", "task_site", "min_duration", "complexity_rating", "is_screenshot_required", "attachment", "status", "country", "countries", "review_type", "closed_review_options", "category", "sub_category"];
     const set: Record<string, any> = {};
     for (const k of ALLOWED) if (typeof params[k] !== "undefined") set[k] = params[k];
     if (params.approval && typeof params.approval === "object") {
@@ -2360,6 +2512,7 @@ class TaskService extends BaseService {
           "reward.amount": 1,
           "slots.max": 1,
           task_site: 1,
+          links: 1,
           createdAt: 1,
           "advertiser.first_name": 1,
           "advertiser.last_name": 1,
@@ -2454,6 +2607,7 @@ class TaskService extends BaseService {
           "slots.max": 1,
           "slots.used": 1,
           task_site: 1,
+          links: 1,
           createdAt: 1,
           updatedAt: 1,
           "approval.mode": 1,
@@ -2536,6 +2690,7 @@ class TaskService extends BaseService {
           reward: 1,
           slots: 1,
           task_site: 1,
+          links: 1,
           createdAt: 1,
           updatedAt: 1,
           approval: 1,
@@ -2565,6 +2720,8 @@ class TaskService extends BaseService {
           exceptions: 1,
           is_admin_created: 1,
           closed_at: 1,
+          admin_pause: 1,
+          stopped_by: 1,
           refunded_amount: 1,
           bundle_rule: 1,
         },
@@ -2676,6 +2833,14 @@ class TaskService extends BaseService {
       if (!w.ok) throw new AppError(400, `${w.reason} Reject it instead, so the employer is refunded.`);
     }
 
+    // Bundles done in order: a step goes live only after the step before it.
+    if (admin_approval_status === "approved" && task.bundle_id && task.bundle_rule && task.bundle_step > 0) {
+      const prev = await this.model.findOne({ bundle_id: task.bundle_id, bundle_step: task.bundle_step - 1 }).select("admin_approval_status").lean();
+      if (!prev || prev.admin_approval_status !== "approved") {
+        throw new AppError(400, `This is step ${task.bundle_step + 1} of a bundle done in order. Approve step ${task.bundle_step} first; if step ${task.bundle_step} is rejected, this step is rejected and refunded with it.`);
+      }
+    }
+
     // Closed reviews go live only with one review per worker.
     if (admin_approval_status === "approved" && task.category === "Review" && reviewFlow.kind(task) === "Closed") {
       const bad = reviewFlow.countProblem((task.closed_review_options || []).length, task.slots && task.slots.max);
@@ -2738,7 +2903,7 @@ class TaskService extends BaseService {
         }).session(session);
         const slotsToRefund = Math.max(0, updated.slots.max - open);
         refund = Math.min(
-          pricing.extraSlotsCost(updated.reward.amount_per_worker, slotsToRefund, updated.reward.vat_rate ?? 0),
+          pricing.extraSlotsCost(updated.reward.amount_per_worker, slotsToRefund, updated.reward.vat_rate ?? 0, pricing.feeRateOf(updated)),
           pricing.round2((updated.reward.amount || 0) - (updated.refunded_amount || 0)),
         );
         // UGC: product money held for creators' purchases, if no creator is still working.
@@ -2787,7 +2952,19 @@ class TaskService extends BaseService {
 
     this._notifyAdvertiserTaskRejected(updated, admin_rejection_reason);
     webhooks.emit(updated.advertiser_id, "campaign.rejected", { campaign_id: updated._id, title: updated.title, reason: admin_rejection_reason, refunded: refund });
-    return { ...updated.toObject(), refunded: refund };
+    // Bundles done in order: the next step depends on this one, so it can't
+    // run without it. Reject it too and refund it (which carries on down).
+    let alsoRejected: Array<{ id: unknown; refunded: number }> = [];
+    if (updated.bundle_id && Number.isInteger(updated.bundle_step)) {
+      const next = await this.model.findOne({ bundle_id: updated.bundle_id, bundle_step: updated.bundle_step + 1, bundle_rule: { $ne: null }, admin_approval_status: { $ne: "rejected" }, closed_at: null }).select("_id").lean();
+      if (next) {
+        try {
+          const r = await this.adminTaskApproval({ id: String(next._id), admin_approval_status: "rejected", admin_rejection_reason: `Step ${updated.bundle_step + 1} of this bundle wasn't approved (${admin_rejection_reason}), and this step can only be done after it. Refunded.` });
+          alsoRejected = [{ id: next._id, refunded: r.refunded || 0 }, ...(r.also_rejected || [])];
+        } catch (e) { logger.error(e); }
+      }
+    }
+    return { ...updated.toObject(), refunded: refund, also_rejected: alsoRejected };
   });
 
   getAdvertiserSubmissions = asyncLibWrapper(async (params) => {

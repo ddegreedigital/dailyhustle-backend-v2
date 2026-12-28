@@ -35,11 +35,15 @@ const taskController = {
   }),
 
   /** Special Tasks waiting for a second staff approval of their budget. */
-  spendApprovals: asyncControllerWrapper(async (req: any, res: any) => {
+  spendApprovals: asyncControllerWrapper(async (req, res) => {
     const data = await TaskService.spendApprovals();
     sendResponse(200, "Successfully.", data)(req, res);
   }),
-  decideSpend: asyncControllerWrapper(async (req: any, res: any) => {
+  resubmitSpend: asyncControllerWrapper(async (req, res) => {
+    const data = await TaskService.resubmitSpend({ id: req.params.id, note: req.body && req.body.note }, req.user.currentUser);
+    sendResponse(200, data.status === "waiting" ? "Sent for a second approval again." : "Under the limit now, so it's live.", data)(req, res);
+  }),
+  decideSpend: asyncControllerWrapper(async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) return sendResponse(404, "Record not found.")(req, res);
     const b = req.body || {};
     const data = await TaskService.decideSpend({ id: req.params.id, decision: b.decision, reason: b.reason }, req.user.currentUser);

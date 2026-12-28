@@ -2,16 +2,12 @@ const {
   referralModel,
   referralCodeModel,
   userModel,
-  transactionModel,
-  walletModel,
   taskProofModel,
 } = require("../models");
-const logger = require("../logger");
 
 // Paid to the worker who shared a special task's link when someone who
-// opened that link gets their submission approved. Matches the flat amount
-// already paid for special-task account referrals below.
-const TASK_LINK_REFERRAL_REWARD = 75;
+// opened that link gets their submission approved. The amount is set on the
+// Prices page (utils/incentives.ts link_reward, default ₦75).
 const { asyncLibWrapper, wrapper } = require("../utils/wrappers");
 const { listToCsv } = require("../utils/listToCsv");
 const { AppError } = require("../middleware/error");
@@ -73,7 +69,7 @@ class ReferralService {
    * @param {Object} taskInfo - Task information including category, reward amount, and title
    */
   awardReferralPoints = asyncLibWrapper(
-    async (referredUserId, taskInfo: { category?: string; rewardAmount?: number } = {}) => {
+    async (referredUserId, taskInfo: { category?: string; rewardAmount?: number; title?: string; source?: string } = {}) => {
       const { category, rewardAmount } = taskInfo;
 
       // Find referral record for this user
@@ -86,54 +82,41 @@ class ReferralService {
         return null; // No referral found, user wasn't referred
       }
 
-      let earningsToAward = 0;
+      // The terms this referral was made under (older referrals: 5%, no cap or end).
+      const inc = require("../utils/incentives");
+      const terms = referral.terms && Number.isFinite(Number(referral.terms.pct)) ? referral.terms : inc.LEGACY_REFERRAL;
+      const joined = referral.createdAt ? new Date(referral.createdAt).getTime() : Date.now();
+      if (Number(terms.days) > 0 && Date.now() > joined + Number(terms.days) * 86400000) return null;
 
-      // Calculate earnings based on task category
-      if (category.toLowerCase() === "bank app download (special)") {
-        earningsToAward = 75;
+      let earningsToAward = 0;
+      if (String(category || "").toLowerCase() === "bank app download (special)") {
+        earningsToAward = inc.get().link_reward;
       } else {
-        // For other tasks, give 5% of what the referral earned
-        earningsToAward = rewardAmount * 0.05;
+        earningsToAward = (Number(rewardAmount) || 0) * (Number(terms.pct) || 0) / 100;
       }
+      // Never more than the cap per friend, if the terms have one.
+      if (Number(terms.cap) > 0) {
+        const so_far = Number(referral.referred && referral.referred.earnings && referral.referred.earnings.amount) || 0;
+        earningsToAward = Math.min(earningsToAward, Math.max(0, Number(terms.cap) - so_far));
+      }
+
+      earningsToAward = Math.round(earningsToAward * 100) / 100;
+      if (!(earningsToAward > 0)) return null;
+      // Paid from DailyHustle's own money only; queued if that is too low.
+      // One reward per approved piece of work (taskInfo.source when given).
+      const out = await require("./platformMoney").spend({
+        kind: "referral", amount: earningsToAward, user_id: referral.referrer,
+        reference: `REFERRAL_${referral._id}_${taskInfo.source || `${referredUserId}_${Date.now()}`}`,
+        debit: "referral_reward_payment", credit: "referral_reward_received",
+        meta: { referred_user: referredUserId, category, title: taskInfo.title },
+      });
+      if (out.status === "exists" || out.status === "skipped") return null;
 
       // Update referral earnings
       await referralModel.findByIdAndUpdate(referral._id, {
         $inc: {
           "referred.earnings.amount": earningsToAward,
         },
-      });
-
-      // Credit referrer wallet
-      await walletModel.findOneAndUpdate(
-        { user_id: referral.referrer, account: "User" },
-        { $inc: { balance: earningsToAward } },
-      );
-
-      // Debit admin wallet
-      await walletModel.findOneAndUpdate(
-        { account: "Admin" },
-        { $inc: { balance: -earningsToAward } },
-      );
-
-      // Create debit transaction for admin
-      await transactionModel.create({
-        reference: `ADMIN_REFERRAL_${Date.now()}`,
-        amount: earningsToAward,
-        type: "Debit",
-        description: "referral_reward_payment",
-        is_referral: true,
-        status: "success",
-      });
-
-      // Create credit transaction for referrer
-      await transactionModel.create({
-        reference: `REFERRAL_${Date.now()}_${referral.referrer}`,
-        amount: earningsToAward,
-        type: "Credit",
-        description: "referral_reward_received",
-        user_id: referral.referrer,
-        is_referral: true,
-        status: "success",
       });
 
       // Notify referrer about their earnings
@@ -188,85 +171,33 @@ class ReferralService {
     const referrer = await userModel.findById(doc.referred_by);
     if (!referrer || referrer.is_deleted) return null;
 
-    const adminWallet = await walletModel.findOne({ account: "Admin" });
-    if (!adminWallet || adminWallet.balance < TASK_LINK_REFERRAL_REWARD) {
-      logger.error(
-        `Task link referral reward skipped for taskProof ${doc._id}: insufficient admin wallet balance.`,
-      );
-      return null;
-    }
+    // Claim the reward first so a concurrent/duplicate call can't pay twice.
+    const claimed = await taskProofModel.findOneAndUpdate(
+      { _id: doc._id, referral_rewarded: { $ne: true } },
+      { $set: { referral_rewarded: true } },
+    );
+    if (!claimed) return null;
 
-    const session = await mongoose.startSession();
-    session.startTransaction();
-    try {
-      // Claim the reward first so a concurrent/duplicate call can't pay twice.
-      const claimed = await taskProofModel.findOneAndUpdate(
-        { _id: doc._id, referral_rewarded: { $ne: true } },
-        { $set: { referral_rewarded: true } },
-        { session },
-      );
-      if (!claimed) {
-        await session.abortTransaction();
-        return null;
-      }
-
-      await walletModel.findOneAndUpdate(
-        { user_id: referrer._id, account: "User" },
-        { $inc: { balance: TASK_LINK_REFERRAL_REWARD } },
-        { session },
-      );
-      await walletModel.findByIdAndUpdate(
-        adminWallet._id,
-        { $inc: { balance: -TASK_LINK_REFERRAL_REWARD } },
-        { session },
-      );
-
-      await transactionModel.create(
-        [
-          {
-            reference: `ADMIN_TASKLINK_${Date.now()}_${doc._id}`,
-            amount: TASK_LINK_REFERRAL_REWARD,
-            type: "Debit",
-            description: "task_link_referral_reward_payment",
-            is_referral: true,
-            is_task: true,
-            task_id: doc.task_id,
-            status: "success",
-          },
-          {
-            reference: `TASKLINK_${Date.now()}_${doc._id}`,
-            amount: TASK_LINK_REFERRAL_REWARD,
-            type: "Credit",
-            description: "task_link_referral_reward_received",
-            user_id: referrer._id,
-            is_referral: true,
-            is_task: true,
-            task_id: doc.task_id,
-            status: "success",
-          },
-        ],
-        { session, ordered: true },
-      );
-
-      await session.commitTransaction();
-    } catch (error) {
-      await session.abortTransaction();
-      throw error;
-    } finally {
-      session.endSession();
-    }
+    // Paid from DailyHustle's own money only; queued (not lost) if that is too low.
+    const linkReward = require("../utils/incentives").get().link_reward;
+    const out = await require("./platformMoney").spend({
+      kind: "task_link_referral", amount: linkReward, user_id: referrer._id, reference: `TASKLINK_${doc._id}`,
+      debit: "task_link_referral_reward_payment", credit: "task_link_referral_reward_received",
+      meta: { task_id: doc.task_id, task_proof: doc._id },
+    });
+    if (out.status === "exists" || out.status === "skipped") return null;
 
     const referredUser = await userModel.findById(doc.user_id);
     this._notifyReferrerEarnings(
       referrer,
       referredUser,
       { title: task.title, category: task.category },
-      TASK_LINK_REFERRAL_REWARD,
+      linkReward,
     );
 
     return {
       referrerId: referrer._id,
-      earningsAwarded: TASK_LINK_REFERRAL_REWARD,
+      earningsAwarded: linkReward,
     };
   });
 

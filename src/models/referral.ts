@@ -17,6 +17,14 @@ const referralModel = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+    // The reward terms when this referral was made (utils/incentives.ts).
+    // Empty for older referrals: they keep the old terms (5%, no cap or end).
+    terms: {
+      pct: Number,
+      cap: Number,
+      days: Number,
+      set_at: Date,
+    },
     referred: {
       friend: {
         type: mongoose.Schema.Types.ObjectId,

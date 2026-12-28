@@ -26,8 +26,15 @@
   },
   "jest": {
     "testEnvironment": "node",
+    "setupFiles": [
+      "<rootDir>/src/tests/setup/env.ts"
+    ],
     "setupFilesAfterEnv": [
       "<rootDir>/src/tests/setup/setup-jest.ts"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/src/tests/setup/"
     ],
     "transform": {
       "^.+\\.tsx?$": "ts-jest"

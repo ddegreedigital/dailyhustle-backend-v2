@@ -2,7 +2,7 @@
 const chain = (v) => { const p = Promise.resolve(v) as Promise<unknown> & Record<string, unknown>; p.select = () => p; p.lean = () => p; p.sort = () => p; p.skip = () => p; p.limit = () => p; p.populate = () => p; p.session = () => p; return p; };
 jest.mock("../models", () => {
   const mk = () => ({ find: jest.fn(), findOne: jest.fn(), findById: jest.fn(), findOneAndUpdate: jest.fn(), findByIdAndUpdate: jest.fn(), updateOne: jest.fn(() => chain({})), countDocuments: jest.fn(), create: jest.fn() });
-  return { userModel: mk(), advertiserModel: mk(), transactionModel: mk(), walletModel: mk(), taskModel: mk(), taskProofModel: mk(), settingModel: mk(), counterModel: mk(), fundingRequestModel: mk(), apiKeyModel: mk(), adminModel: mk() };
+  return { userModel: mk(), advertiserModel: mk(), transactionModel: mk(), walletModel: mk(), taskModel: mk(), taskProofModel: mk(), settingModel: mk(), counterModel: mk(), fundingRequestModel: mk(), apiKeyModel: mk(), adminModel: mk(), platformFundingModel: { findOne: jest.fn(() => chain(null)) } };
 });
 jest.mock("../thirdParty/paystack", () => ({ initializeTransaction: jest.fn(), verifyTransaction: jest.fn() }));
 jest.mock("../services/referrals", () => ({}));
@@ -77,13 +77,40 @@ describe("bank-transfer funding", () => {
     await expect(billing.requestTransfer(ID(1), { amount: 100000 })).rejects.toThrow("isn't set up");
   });
   test("Finance confirmation credits exactly once", async () => {
-    M.fundingRequestModel.findOneAndUpdate.mockResolvedValueOnce({ _id: "f1", advertiser_id: ID(1), amount: 200000, reference: "DHT-1", invoice_no: "PRO-2026-000001" }).mockResolvedValueOnce(null);
+    M.fundingRequestModel.findOne.mockReturnValue(chain(null));
+    M.fundingRequestModel.findById.mockReturnValue(chain({ _id: ID(7), status: "awaiting_payment", amount: 150000 }));
+    M.settingModel.findOne.mockReturnValue(chain({}));
+    M.fundingRequestModel.findOneAndUpdate.mockResolvedValueOnce({ _id: "f1", advertiser_id: ID(1), amount: 150000, reference: "DHT-1", invoice_no: "PRO-2026-000001" }).mockResolvedValueOnce(null);
     M.walletModel.findOneAndUpdate.mockResolvedValue({});
     M.transactionModel.create.mockResolvedValue([{}]);
     await billing.confirmTransfer({ id: ID(7), bank_reference: "GTB-998877" }, { _id: ID(9) });
     await expect(billing.confirmTransfer({ id: ID(7), bank_reference: "GTB-998877" }, { _id: ID(9) })).rejects.toThrow("isn't waiting");
     expect(M.walletModel.findOneAndUpdate).toHaveBeenCalledTimes(1);
-    expect(M.walletModel.findOneAndUpdate.mock.calls[0][1].$inc.balance).toBe(200000);
+    expect(M.walletModel.findOneAndUpdate.mock.calls[0][1].$inc.balance).toBe(150000);
+  });
+
+  test("a large transfer needs two staff, and the first can't confirm it", async () => {
+    M.walletModel.findOneAndUpdate.mockClear();
+    M.fundingRequestModel.findOne.mockReturnValue(chain(null));
+    M.settingModel.findOne.mockReturnValue(chain({ funding_second_check_over: 200000 }));
+    M.fundingRequestModel.findById.mockReturnValue(chain({ _id: ID(8), status: "awaiting_payment", amount: 500000 }));
+    M.fundingRequestModel.findOneAndUpdate.mockResolvedValueOnce({ toObject: () => ({ _id: ID(8) }) });
+    const first = await billing.confirmTransfer({ id: ID(8), bank_reference: "GTB-1" }, { _id: ID(9), first_name: "Ada" });
+    expect(first.needs_second).toBe(true);
+    expect(M.walletModel.findOneAndUpdate).not.toHaveBeenCalled();
+    M.fundingRequestModel.findById.mockReturnValue(chain({ _id: ID(8), status: "awaiting_payment", amount: 500000, first_check: { by: ID(9), bank_reference: "GTB-1" } }));
+    await expect(billing.confirmTransfer({ id: ID(8), bank_reference: "GTB-1" }, { _id: ID(9) })).rejects.toThrow("another staff member");
+    await expect(billing.confirmTransfer({ id: ID(8), bank_reference: "GTB-2" }, { _id: ID(10) })).rejects.toThrow("both must match");
+    M.fundingRequestModel.findOneAndUpdate.mockResolvedValueOnce({ _id: ID(8), advertiser_id: ID(1), amount: 500000, reference: "DHT-8" });
+    M.walletModel.findOneAndUpdate.mockResolvedValue({});
+    M.transactionModel.create.mockResolvedValue([{}]);
+    await billing.confirmTransfer({ id: ID(8), bank_reference: "GTB-1" }, { _id: ID(10) });
+    expect(M.walletModel.findOneAndUpdate.mock.calls[0][1].$inc.balance).toBe(500000);
+  });
+
+  test("one bank reference can't confirm two payments", async () => {
+    M.fundingRequestModel.findOne.mockReturnValue(chain({ _id: ID(3) }));
+    await expect(billing.confirmTransfer({ id: ID(7), bank_reference: "GTB-998877" }, { _id: ID(9) })).rejects.toThrow("already been used");
   });
 });
 
@@ -112,7 +139,8 @@ describe("bundles", () => {
     await expect(bundles.launch({ advertiser_id: ID(1), items: [item("App Download", "Mobile App Download", 150, 10)] }, {}, null, svc)).rejects.toThrow("at least 2");
     await expect(bundles.launch({ advertiser_id: ID(1), items: [item("App Download", "Mobile App Download", 10, 10), item("App Download", "Mobile App Download", 150, 10)] }, {}, null, svc)).rejects.toThrow("Campaign 1");
     M.walletModel.findOne.mockReturnValue(chain({ balance: 100 }));
-    await expect(bundles.launch({ advertiser_id: ID(1), items: [item("App Download", "Mobile App Download", 150, 10), item("App Download", "Mobile Web Sign-Up", 100, 10)] }, {}, null, svc)).rejects.toThrow("costs ₦2,903.13");
+    // ₦2,500 of worker pay at the 12% bundle fee (₦2,903.13 at the normal 15%).
+    await expect(bundles.launch({ advertiser_id: ID(1), items: [item("App Download", "Mobile App Download", 150, 10), item("App Download", "Mobile Web Sign-Up", 100, 10)] }, {}, null, svc)).rejects.toThrow("costs ₦2,822.5");
     expect(svc.create).not.toHaveBeenCalled();
   });
   test("creates each campaign with a shared bundle id", async () => {

@@ -49,7 +49,8 @@ const launch = async ({ advertiser_id, items, ordered = false, name = "" }: any,
         const bad = reviewFlow.countProblem(opts.length, workers);
         if (bad) throw bad;
       }
-      return pricing.quote({ category: it.category, subCategory: it.sub_category, perWorker: per, workers, feeRate });
+      const nLinks = Array.isArray(it.links) ? it.links.filter((l: { url?: string } | string) => l && (typeof l === "string" || l.url)).length : 1;
+      return pricing.quote({ category: it.category, subCategory: it.sub_category, perWorker: per, workers, feeRate, links: nLinks > 1 ? nLinks : 1 });
     } catch (m: any) {
       throw new AppError(400, `Campaign ${i + 1}: ${m.message || m}`);
     }

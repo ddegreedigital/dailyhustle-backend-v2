@@ -41,6 +41,7 @@ router.post("/users/onboarding", isLoggedIn, user.onboarding);
 router.post("/users/login", LIMITS.login, user.login);
 router.post("/users/oauth-login", LIMITS.login, user.oauthLogin);
 router.post("/users/reset-password", LIMITS.reset, user.resetPassword);
+router.get("/users/bonus-options", isLoggedIn, user.bonusOptions);
 router.post("/users/claim-bonus", isLoggedIn, user.claimBonus);
 router.post("/users/logout", authController.logoutUser);
 

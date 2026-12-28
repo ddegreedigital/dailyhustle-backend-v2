@@ -9,7 +9,6 @@ const {
   walletModel,
   advertiserModel,
   settingModel,
-  transactionModel,
   userModel,
   bonusModel,
 } = require("../models");
@@ -29,67 +28,21 @@ const logger = require("../logger");
 const appMap = require("../middleware/appMap");
 
 const lib = {
+  /**
+   * Welcome bonus for a new worker, paid from DailyHustle's own money (never
+   * from employers' campaign money or VAT); queued if that is too low.
+   * Note: nothing calls this yet, so no welcome bonus is being paid today.
+   */
   creditSignupBonus: asyncLibWrapper(async (user) => {
-    // Only credit bonus for workers (not advertisers or admins)
-    if (user.type.toLowerCase() !== "user") {
-      return;
-    }
-
+    if (!user || String(user.type || "").toLowerCase() !== "user") return;
     const settings = await settingModel.findOne();
-    const signupBonus = settings?.worker_signup_bonus || 0;
-
-    if (signupBonus <= 0) {
-      return;
-    }
-
-    // Get admin wallet
-    const adminWallet = await walletModel.findOne({ account: "Admin" });
-    if (!adminWallet) {
-      throw new AppError(500, "Admin wallet not found.");
-    }
-
-    // Get user wallet
-    const userWallet = await walletModel.findOne({ user_id: user._id });
-    if (!userWallet) {
-      throw new AppError(500, "User wallet not found.");
-    }
-
-    // Check admin wallet balance
-    if (adminWallet.balance < signupBonus) {
-      throw new AppError(500, "Insufficient admin wallet balance.");
-    }
-
-    // Debit admin wallet
-    adminWallet.balance -= signupBonus;
-    await adminWallet.save();
-
-    // Credit user wallet
-    userWallet.balance += signupBonus;
-    await userWallet.save();
-
-    // Create transaction records
-    const reference = `SIGNUP_BONUS_${user._id}_${Date.now()}`;
-
-    await transactionModel.create([
-      {
-        reference: `${reference}_DEBIT`,
-        amount: signupBonus,
-        type: "Debit",
-        status: "success",
-        description: `Signup bonus credited to ${user.first_name || user.email} ${user.last_name || ""}`,
-        admin_id: adminWallet.admin_id,
-      },
-      {
-        reference: `${reference}_CREDIT`,
-        amount: signupBonus,
-        type: "Credit",
-        status: "success",
-        description: "Welcome bonus",
-        user_id: user._id,
-      },
-    ]);
-
-    return signupBonus;
+    const signupBonus = Number(settings?.worker_signup_bonus) || 0;
+    if (signupBonus <= 0) return;
+    const out = await require("./platformMoney").spend({
+      kind: "welcome_bonus", amount: signupBonus, user_id: user._id, reference: `SIGNUP_BONUS_${user._id}`,
+      debit: `Signup bonus credited to ${user.first_name || user.email || "worker"} ${user.last_name || ""}`.trim(), credit: "Welcome bonus",
+    });
+    return out.status === "paid" || out.status === "queued" ? signupBonus : 0;
   }),
 
   processRegisterUser: asyncLibWrapper(async (params) => {
@@ -442,6 +395,7 @@ const lib = {
       await referralModel.create({
         referrer: referrer_id,
         "referred.friend": user._id,
+        terms: require("../utils/incentives").referralTerms(),
       });
     }
 
@@ -1011,6 +965,21 @@ const lib = {
     return false;
   }),
 
+  /** What the worker can pick, for the balloon game. */
+  bonusOptions: asyncLibWrapper(async (userId) => {
+    const tiers = require("../utils/incentives").get().bonus_tiers;
+    const [claimed, budget, settings] = await Promise.all([
+      bonusModel.findOne({ user_id: userId }).lean(),
+      require("./platformMoney").promoBudget().catch(() => ({ open: true })),
+      settingModel.findOne().select("worker_earning_bonus_enabled").lean(),
+    ]);
+    return {
+      enabled: !(settings && settings.worker_earning_bonus_enabled === false) && budget.open,
+      tiers: tiers.map((t: { amount: number; pct: number }) => ({ amount: t.amount, percentage: t.pct, bonus: Math.round(t.amount * t.pct) / 100 })),
+      claimed: claimed ? { amount: claimed.amount, percentage: claimed.percentage, progress: claimed.amount_claimed, paid: claimed.is_transferred_to_wallet } : null,
+    };
+  }),
+
   claimBonus: asyncLibWrapper(async (params) => {
     const { error } = validation.claimBonus(params);
     if (error) throw new AppError(400, error.details[0].message);
@@ -1022,16 +991,31 @@ const lib = {
       throw new AppError(400, "User has not completed onboarding");
     }
 
-    const bonus = await bonusModel.create(params);
+    const settings = await settingModel.findOne();
+    if (settings && settings.worker_earning_bonus_enabled === false) throw new AppError(400, "The earning bonus isn't running at the moment.");
+    // The tiers DailyHustle sets on the Prices page (utils/incentives.ts).
+    const tiers = require("../utils/incentives").get().bonus_tiers;
+    const pick = tiers.find((o: { amount: number; pct: number }) => Number(o.amount) === Number(params.amount) && Number(o.pct) === Number(params.percentage));
+    if (!pick) throw new AppError(400, "That bonus isn't on offer. Refresh and pick again.");
+    // New bonus picks stop when this month's incentive budget is used up.
+    const budget = await require("./platformMoney").promoBudget();
+    if (!budget.open) throw new AppError(400, "Earning bonuses are full for this month. Try again next month.");
+    if (await bonusModel.exists({ user_id: user._id })) throw new AppError(400, "You've already picked your earning bonus.");
 
-    if (!bonus)
-      throw new AppError(500, "Sorry unable to claim bonus, try again later.");
+    let bonus;
+    try {
+      bonus = await bonusModel.create({ user_id: user._id, amount: Number(pick.amount), percentage: Number(pick.pct) });
+    } catch (err) {
+      const e = err as { code?: number };
+      if (e && e.code === 11000) throw new AppError(400, "You've already picked your earning bonus.");
+      throw err;
+    }
 
     await userModel.findByIdAndUpdate(bonus.user_id, {
       is_bonus_claimed: true,
     });
 
-    return;
+    return { message: "Bonus claimed successfully", amount: bonus.amount };
   }),
 };
 

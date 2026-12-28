@@ -37,14 +37,22 @@ const startAll = () => {
   cron.schedule("* * * * *", run("webhooks", () => require("../services/webhooks").deliverDue()));
   cron.schedule("*/5 * * * *", run("ai-proof-check", () => require("../services/proofChecks").runQueued()));
   cron.schedule("23 * * * *", run("close-ended-campaigns", () => tasks.closeEnded()));
+  // Closed campaigns whose last open work was decided: return what wasn't paid.
+  cron.schedule("29 * * * *", run("settle-closed-campaigns", () => tasks.settleClosedAll()));
+  // Withdrawals Paystack hasn't confirmed: ask it, then mark paid or give the money back.
+  cron.schedule("*/15 * * * *", run("settle-pending-withdrawals", () => require("../services/payments").settlePendingWithdrawals()));
+  // Airtime, data and bills the provider hasn't confirmed.
+  cron.schedule("7-59/15 * * * *", run("settle-pending-cashouts", () => require("../services/payouts").settlePendingCashouts()));
+  // Rewards and bonuses that waited for DailyHustle to add money.
+  cron.schedule("37 * * * *", run("pay-queued-rewards", () => require("../services/platformMoney").payQueued()));
+  // Special Tasks: pay new workers' held entries once their hold is over.
+  cron.schedule("*/15 * * * *", run("release-held-payouts", () => require("../services/payoutHold").releaseDue()));
   // Creative briefs: close after the review deadline, settle entries, delete old files.
   cron.schedule("41 * * * *", run("creative-briefs", () => require("../services/creative").tick()));
   // Political jobs close 24 hours before polling day; exact locations are deleted after review.
   cron.schedule("7 * * * *", run("political-campaigns", () => require("../services/political").tick()));
   cron.schedule("17 * * * *", run("ugc-jobs", () => require("../services/ugc").tick()));
   cron.schedule("27 * * * *", run("fmcg-locations", () => require("../services/fmcg").tick()));
-  // Special Tasks: pay new workers' held entries once their hold is over.
-  cron.schedule("*/15 * * * *", run("release-held-payouts", () => require("../services/payoutHold").releaseDue()));
   // 9:00 Lagos time: remind employers who have work waiting.
   cron.schedule("0 9 * * *", run("review-reminders", () => require("../services/push").remindReviewers()), { timezone: "Africa/Lagos" });
 };

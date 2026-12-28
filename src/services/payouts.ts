@@ -82,7 +82,7 @@ class PayoutService {
    * EUR, GHS, KES).
    */
   request = asyncLibWrapper(async ({ userId, amount, account_id, currency, payee }, userService) => {
-    amount = Number(amount);
+    amount = Math.round(Number(amount) * 100) / 100;
     if (!(amount > 0)) throw new AppError(400, "Enter an amount.");
     const user = await userModel.findById(userId);
     if (!user) throw new AppError(404, "User not found");
@@ -188,8 +188,15 @@ class PayoutService {
           await transactionModel.updateOne({ _id: claimed._id }, { $set: { "metadata.paystack_reference": tr.data.reference, "metadata.transfer_code": tr.data.transfer_code } });
         } catch (err) {
           logger.error(err);
-          const failed = await transactionModel.findOneAndUpdate({ _id: claimed._id, status: "pending" }, { $set: { status: "failed", "metadata.gateway_response": err.message } });
-          if (failed) await walletModel.updateOne({ user_id: userId }, { $inc: { balance: claimed.amount } });
+          const e = err as { definite?: boolean; message?: string };
+          if (e && e.definite === false) {
+            // Paystack didn't answer clearly: it may have sent the money. The
+            // 15-minute check asks Paystack and settles it; no refund now.
+            await transactionModel.updateOne({ _id: claimed._id }, { $set: { "metadata.unconfirmed": true, "metadata.gateway_response": "Sent to Paystack; waiting for its answer." } });
+          } else {
+            const failed = await transactionModel.findOneAndUpdate({ _id: claimed._id, status: "pending" }, { $set: { status: "failed", "metadata.gateway_response": e.message } });
+            if (failed) await walletModel.updateOne({ user_id: userId }, { $inc: { balance: claimed.amount } });
+          }
         }
       }
     }
@@ -212,11 +219,22 @@ class PayoutService {
     if (!(user.kyc && user.kyc.is_approved)) throw new AppError(403, "Verify your ID first. Money can't leave your wallet until your ID is approved.");
     const cfg = await this.config();
     const kind = p.kind;
-    let amount = Number(p.amount);
-    if (kind === "data") amount = DATA_PLANS[p.plan];
+    let amount = Math.round(Number(p.amount) * 100) / 100;
+    // Data bundles and TV packages: the price is the provider's own, looked up
+    // here, never the amount or code the app sends (a cheap price with a big
+    // plan's code would make DailyHustle pay the difference).
+    let plan: { code: string; name: string; amount: number } | null = null;
+    if (kind === "data" || kind === "tv") {
+      if (!bills.enabled()) throw new AppError(503, "Airtime, data and bill payments aren't switched on yet.");
+      const code = String(p.variation_code || p.package_code || "");
+      const list = (await bills.variations(kind, p.provider).catch(() => [])) as Array<{ code: string; name: string; amount: number }>;
+      plan = list.find((v) => v.code === code) || null;
+      if (!plan) throw new AppError(400, `Choose a ${kind === "data" ? "bundle" : "package"} from the list.`);
+      amount = plan.amount;
+    }
     if (!["airtime", "data", "electricity", "tv", "credits"].includes(kind)) throw new AppError(400, "Choose an option.");
     if (!(amount >= cfg.minimum_spend)) throw new AppError(400, `The smallest amount is NGN ${cfg.minimum_spend.toLocaleString()}.`);
-    if (["airtime", "data"].includes(kind) && !PHONE.test(String(p.phone || "").replace(/\s/g, ""))) throw new AppError(400, "Enter an 11-digit Nigerian mobile number.");
+    if (["airtime", "data", "tv"].includes(kind) && !PHONE.test(String(p.phone || "").replace(/\s/g, ""))) throw new AppError(400, "Enter an 11-digit Nigerian mobile number.");
     if (kind === "electricity" && !/^\d{11,13}$/.test(String(p.meter || ""))) throw new AppError(400, "Enter the 11 to 13-digit meter number.");
     if (kind === "tv" && !/^\d{10,11}$/.test(String(p.smartcard || ""))) throw new AppError(400, "Enter the 10 or 11-digit smartcard or IUC number.");
     if (kind !== "credits" && !bills.enabled()) throw new AppError(503, "Airtime, data and bill payments aren't switched on yet.");
@@ -264,21 +282,96 @@ class PayoutService {
       return { kind, amount, status: "success", message: "Credits added to your employer wallet." };
     }
 
+    // The provider is paid from DailyHustle's prepaid float there. If the float
+    // is low, stop before taking the worker's money (Finance is alerted).
+    if (kind !== "credits") {
+      const minFloat = Number(process.env.BILLS_MIN_FLOAT || 20000);
+      const fl = await bills.balance().catch(() => null);
+      if (fl !== null && fl < amount + minFloat) {
+        logger.error(`Bills float low: ₦${fl}. Top up the VTpass wallet.`);
+        throw new AppError(503, "Airtime, data and bills are briefly unavailable. Try again later; your wallet wasn't charged.");
+      }
+    }
+
     const debited = await walletModel.findOneAndUpdate({ user_id: userId, balance: { $gte: amount } }, { $inc: { balance: -amount } }, { new: true });
     if (!debited) throw new AppError(400, "Not enough in your wallet.");
 
-    const txn = await transactionModel.create({ reference, amount, type: "Debit", description: `cashout_${kind}`, user_id: userId, status: "pending", metadata: { kind, provider: p.provider, phone: p.phone, meter: p.meter, smartcard: p.smartcard, plan: p.plan } });
+    const requestId = bills.requestId();
+    const txn = await transactionModel.create({ reference, amount, type: "Debit", description: `cashout_${kind}`, user_id: userId, status: "pending", metadata: { kind, provider: p.provider, phone: p.phone, meter: p.meter, smartcard: p.smartcard, plan: plan && plan.name, variation_code: plan && plan.code, request_id: requestId } });
+    const giveBack = async (why: string) => {
+      const flipped = await transactionModel.findOneAndUpdate({ _id: txn._id, status: "pending" }, { $set: { status: "failed", "metadata.gateway_response": why } });
+      if (flipped) await walletModel.updateOne({ user_id: userId }, { $inc: { balance: amount } });
+    };
     try {
-      const out = await bills.pay({ kind, provider: p.provider, amount, phone: String(p.phone || "").replace(/\s/g, ""), billersCode: p.meter || p.smartcard, variationCode: kind === "data" ? p.variation_code : p.package_code });
-      if (!out.ok) throw new Error(out.message || "The provider refused the payment.");
-      await transactionModel.updateOne({ _id: txn._id }, { $set: { status: "success", "metadata.provider_reference": out.provider_reference, "metadata.token": out.token } });
+      const out = await bills.pay({ kind, provider: p.provider, amount, phone: String(p.phone || "").replace(/\s/g, ""), billersCode: p.meter || p.smartcard, variationCode: plan && plan.code, requestId });
+      if (!out.ok) { await giveBack(out.message || "The provider refused the payment."); throw new AppError(502, "That payment didn't go through, so your wallet wasn't charged. Try again later."); }
+      if (out.pending) {
+        await transactionModel.updateOne({ _id: txn._id }, { $set: { "metadata.unconfirmed": true, "metadata.provider_reference": out.provider_reference } });
+        return { kind, amount, status: "pending", message: "The provider is still processing it. If it doesn't go through, your money comes back automatically." };
+      }
+      await transactionModel.updateOne({ _id: txn._id, status: "pending" }, { $set: { status: "success", "metadata.provider_reference": out.provider_reference, "metadata.token": out.token, "metadata.commission": out.commission } });
+      await this.recordCommission(txn, out.commission);
       return { kind, amount, status: "success", token: out.token, message: kind === "electricity" ? "Paid. Your token is on its way by SMS." : "Done." };
     } catch (err) {
+      if (err instanceof AppError) throw err;
       logger.error(err);
-      await transactionModel.updateOne({ _id: txn._id }, { $set: { status: "failed", "metadata.gateway_response": err.message } });
-      await walletModel.updateOne({ user_id: userId }, { $inc: { balance: amount } });
+      const e = err as { unknown?: boolean; message?: string };
+      if (e && e.unknown) {
+        // No clear answer: the provider may have delivered it. Check later, don't refund now.
+        await transactionModel.updateOne({ _id: txn._id }, { $set: { "metadata.unconfirmed": true, "metadata.gateway_response": e.message } });
+        return { kind, amount, status: "pending", message: "We're checking with the provider. If it didn't go through, your money comes back automatically." };
+      }
+      await giveBack(e.message || "Payment failed");
       throw new AppError(502, "That payment didn't go through, so your wallet wasn't charged. Try again later.");
     }
+  });
+
+  /** The provider's commission stays in the float as DailyHustle's revenue: recorded once, into the Admin wallet. */
+  recordCommission = async (txn: { _id: unknown; reference: string }, commission: unknown) => {
+    const c = Math.round(Number(commission) * 100) / 100;
+    if (!(c > 0)) return;
+    try {
+      await transactionModel.create({ reference: `BILLS-COMM-${txn._id}`, amount: c, type: "Credit", status: "success", description: "bills_commission", ledger_bucket: "revenue", metadata: { cashout: txn.reference } });
+      await walletModel.findOneAndUpdate({ account: "Admin" }, { $inc: { balance: c } });
+    } catch (err) {
+      const e = err as { code?: number };
+      if (!(e && e.code === 11000)) logger.error(err);
+    }
+  };
+
+  /** Plans for data or TV, with the provider's prices. */
+  plans = asyncLibWrapper(async ({ kind, provider }) => {
+    if (!["data", "tv"].includes(kind)) throw new AppError(400, "Choose data or TV.");
+    if (!bills.enabled()) return [];
+    return bills.variations(kind, provider).catch(() => { throw new AppError(502, "Couldn't load the plans. Try again."); });
+  });
+
+  /**
+   * Every 15 minutes: ask the provider about airtime, data and bills still
+   * pending after 5 minutes. Delivered: mark done. Failed or unknown to the
+   * provider: give the money back once. Still processing: check again later.
+   */
+  settlePendingCashouts = asyncLibWrapper(async ({ limit = 100 } = {}) => {
+    if (!bills.enabled()) return { checked: 0 };
+    const rows = await transactionModel.find({ description: /^cashout_(airtime|data|electricity|tv)$/, status: "pending", createdAt: { $lt: new Date(Date.now() - 5 * 60000) } }).sort({ createdAt: 1 }).limit(limit);
+    const out = { checked: 0, done: 0, returned: 0, waiting: 0 };
+    for (const t of rows || []) {
+      const rid = t.metadata && t.metadata.request_id;
+      if (!rid) continue;
+      out.checked += 1;
+      let r;
+      try { r = await bills.requery(rid); } catch (e) { logger.error(e); out.waiting += 1; continue; }
+      if (r.done) {
+        await transactionModel.updateOne({ _id: t._id, status: "pending" }, { $set: { status: "success", "metadata.provider_reference": r.provider_reference, "metadata.token": r.token } });
+        if (r.commission) await this.recordCommission(t, r.commission);
+        out.done += 1;
+      } else if (r.failed) {
+        const flipped = await transactionModel.findOneAndUpdate({ _id: t._id, status: "pending" }, { $set: { status: "failed", "metadata.gateway_response": r.not_found ? "The provider has no record of it, so it never went through." : `Provider: ${r.status || "failed"}` } });
+        if (flipped) await walletModel.updateOne({ user_id: t.user_id }, { $inc: { balance: t.amount } });
+        out.returned += 1;
+      } else out.waiting += 1;
+    }
+    return out;
   });
 }
 

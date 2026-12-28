@@ -23,6 +23,7 @@ if (environment === "production") {
 const app = express();
 
 // Security headers & CORS first so every response (including preflight and early parse/body errors) has CORS headers
+app.disable("x-powered-by");
 app.use(security.headers());
 app.use(security.corsPolicy());
 
@@ -41,9 +42,10 @@ app.use(
   }),
 );
 
-// returns the real client's IP
-// even if client is behind a proxy
-app.set("trust proxy", true);
+// The real client's IP, read from the proxy in front of the server. Trust only
+// that many hops (default 1), so a client can't fake its IP with its own
+// X-Forwarded-For header and slip past the rate limits.
+app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS || 1));
 
 // data sanitization against query injection
 app.use(sanitize);

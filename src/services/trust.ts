@@ -235,6 +235,7 @@ const giveBonus = async ({ advertiser_id, id, amount, note }) => {
   const amt = r2(Number(amount));
   if (!(amt >= BONUS_MIN)) throw new AppError(400, `A bonus must be at least ₦${BONUS_MIN}.`);
   if (!mongoose.isValidObjectId(id)) throw new AppError(404, "Submission not found.");
+  { const bad = require("../utils/contactGuard").problem(note); if (bad) throw new AppError(400, bad); }
   const doc = await taskProofModel.findById(id);
   if (!doc || doc.approval_status !== "approved") throw new AppError(400, "Bonuses go on approved work only.");
   const task = await taskModel.findById(doc.task_id).select("advertiser_id title");

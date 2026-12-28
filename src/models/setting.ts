@@ -6,6 +6,32 @@ const settingModel = new mongoose.Schema(
       type: Number,
       required: true,
     },
+    // DailyHustle's company bank account for revenue paid out by Paystack (last 4 digits only).
+    company_payout: {
+      bank_name: String, bank_code: String, last4: String, account_name: String, recipient_code: String,
+      set_by: { type: mongoose.Schema.Types.ObjectId }, set_by_name: String, set_at: Date,
+    },
+    // Employer bank transfers from this amount need a second staff member to confirm.
+    funding_second_check_over: { type: Number, default: 200000 },
+    // Worker incentives (utils/incentives.ts); null = the built-in default.
+    referral_pct: { type: Number, default: null },
+    referral_days: { type: Number, default: null },
+    referral_cap: { type: Number, default: null },
+    link_reward: { type: Number, default: null },
+    welcome_bonus: { type: Number, default: null },
+    welcome_after: { type: Number, default: null },
+    promo_cap_pct: { type: Number, default: null },
+    bonus_tiers: [{ _id: false, amount: Number, pct: Number }],
+    // Payout hold on employer campaigns: a worker's first N approved payouts wait hold_days.
+    hold_campaigns_first: { type: Number, default: null },
+    // Earning bonus ("pop a balloon"): the worker picks one target; once their
+    // approved earnings reach it, DailyHustle pays them this percentage of it
+    // from its own money. The options are set here, never by the worker's app.
+    worker_earning_bonus_enabled: { type: Boolean, default: true },
+    worker_earning_bonus_options: {
+      type: [{ _id: false, amount: Number, percentage: Number }],
+      default: () => [{ amount: 1000, percentage: 1 }, { amount: 3000, percentage: 3 }, { amount: 5000, percentage: 5 }, { amount: 10000, percentage: 10 }],
+    },
     // Smallest amount a worker may normally withdraw. A worker who has hit the
     // rolling jacket target may withdraw below this once (see rollingJacket).
     minimum_withdrawal: {

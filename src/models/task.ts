@@ -70,6 +70,8 @@ const taskModel = new mongoose.Schema(
       fee: { type: Number },
       vat: { type: Number },
       vat_rate: { type: Number },
+      // The fee rate charged: 0.15 normally, lower for campaigns bought in a bundle.
+      fee_rate: { type: Number },
     },
     slots: {
       max: {
@@ -145,6 +147,20 @@ const taskModel = new mongoose.Schema(
     task_site: {
       type: String,
     },
+    // Paused by staff ("account": with the employer's account; "campaign":
+    // this campaign alone). Only staff can lift it.
+    admin_pause: {
+      by: { type: String, enum: ["account", "campaign"] },
+      reason: { type: String, maxlength: 500 },
+      at: { type: Date },
+      admin_id: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+    },
+    // Several links in one task (2 to 10); task_site is the first. Each
+    // worker sends one screenshot per link.
+    links: {
+      type: [{ _id: false, url: { type: String, maxlength: 2000 }, label: { type: String, maxlength: 80 } }],
+      default: [],
+    },
     min_duration: {
       type: String,
       required: true,
@@ -184,6 +200,9 @@ const taskModel = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    // Set when a closed campaign's last open submission was decided and the
+    // money kept for it (if not paid) went back to the employer. Cleared on reopen.
+    closed_settled_at: { type: Date, default: null },
     // Political Campaign (utils/political.js): election, the "Paid for by"
     // line, target areas for location proof, poll questions, legal window.
     political: {
@@ -328,6 +347,10 @@ const taskModel = new mongoose.Schema(
       decided_by_name: String,
       decided_at: Date,
       reason: String,
+      // Sent again after a rejection: the earlier reason and a note on what changed.
+      resubmitted: Boolean,
+      previous_reason: String,
+      note: { type: String, maxlength: 500 },
     },
     // When the employer last added workers (top-up), if ever.
     last_topped_up_at: { type: Date, default: null },

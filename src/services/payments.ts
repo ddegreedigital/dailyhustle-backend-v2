@@ -57,8 +57,8 @@ class PaymentService {
   verifyPayment = asyncLibWrapper(async (params) => {
     const { reference, advertiser_id } = params;
 
-    // Find transaction
-    const transaction = await transactionModel.findOne({ reference });
+    // Find transaction: only the employer's own wallet funding.
+    const transaction = await transactionModel.findOne({ reference, description: "wallet_funding" });
     if (!transaction) throw new AppError(404, "We couldn't find that payment record.");
 
     if (
@@ -116,6 +116,8 @@ class PaymentService {
    * Returns true if this call credited the wallet.
    */
   _processSuccessfulPayment = async (transaction, paystackData) => {
+    // A top-up of DailyHustle's own Admin wallet, not an employer's.
+    if (transaction.description === "platform_topup") return require("./platformMoney").topupPaid(transaction, paystackData);
     const paid = Number(paystackData && paystackData.amount) / 100;
     const currency = String((paystackData && paystackData.currency) || "NGN").toUpperCase();
     if (!(paid + 0.01 >= Number(transaction.amount)) || currency !== "NGN") {
@@ -150,6 +152,13 @@ class PaymentService {
       });
     } finally {
       await session.endSession();
+    }
+    // The employer is credited in full; Paystack's charge is DailyHustle's cost.
+    if (credited) {
+      await require("./platformMoney").chargeGateway({
+        source: transaction.reference, amount: (Number(paystackData && paystackData.fees) || 0) / 100,
+        what: "Paystack charge on employer funding", meta: { advertiser_id: transaction.advertiser_id, channel: paystackData && paystackData.channel },
+      });
     }
     return credited;
   };
@@ -211,8 +220,10 @@ class PaymentService {
     const crypto = require("crypto");
     const secret = process.env.PAYSTACK_SECRET_KEY;
 
-    // Skip signature verification in development
-    if (process.env.NODE_ENV !== "development") {
+    // Every webhook must be signed by Paystack. The only exception is the
+    // automated tests. (It used to be skipped whenever NODE_ENV was
+    // "development", so one wrong setting would let anyone fake a payment.)
+    if (process.env.NODE_ENV !== "test") {
       // Paystack signs the exact bytes it sent, so hash the raw body, not a
       // re-serialised copy of the parsed JSON.
       const body = rawBody || Buffer.from(JSON.stringify(payload));
@@ -231,12 +242,28 @@ class PaymentService {
     const { event, data } = payload;
 
     if (event === "charge.success") {
+      // Never trust the amount in the message itself: ask Paystack again.
       const transaction = await transactionModel.findOne({
         reference: data.reference,
       });
+      if (transaction && transaction.status !== "pending") return { message: "Already processed" };
+      const v = await paystack.verifyTransaction(data.reference).catch(() => null);
+      if (!v || !v.status || !v.data || v.data.status !== "success") {
+        logger.error(`charge.success for ${data.reference} not confirmed by Paystack; ignored.`);
+        return { message: "Not confirmed" };
+      }
+      Object.assign(data, v.data);
 
       if (transaction && transaction.status === "pending") {
         await this._processSuccessfulPayment(transaction, data);
+      } else if (!transaction && require("./platformMoney").isTreasuryDeposit(data)) {
+        // A bank transfer into DailyHustle's own dedicated account: credit the
+        // Admin wallet automatically, no manual recording needed.
+        await require("./platformMoney").treasuryDeposit(data);
+      } else if (!transaction && require("./employerAccounts").isEmployerDeposit(data)) {
+        // A bank transfer into an employer's own account number: credit their
+        // wallet automatically, or keep it for Finance if no employer matches.
+        await require("./employerAccounts").employerDeposit(data);
       }
     } else if (event === "charge.failed") {
       const transaction = await transactionModel.findOne({
@@ -263,12 +290,49 @@ class PaymentService {
     return { message: "Webhook processed successfully" };
   });
 
+  /**
+   * Every 15 minutes: ask Paystack about naira withdrawals still pending after
+   * 20 minutes (for example when the transfer request timed out). Paid: mark
+   * it paid. Failed or reversed: give the money back once. Paystack has no
+   * record after an hour: it never left, so give it back. Never guesses.
+   */
+  settlePendingWithdrawals = async ({ limit = 100 } = {}) => {
+    const now = Date.now();
+    const rows = await transactionModel.find({
+      description: { $in: PaymentService.OUT }, status: "pending", "metadata.manual": { $ne: true },
+      createdAt: { $lt: new Date(now - 20 * 60000) },
+      // Employer withdrawals waiting for Finance haven't been sent yet.
+      $or: [{ description: "wallet_withdrawal" }, { "metadata.transfer_code": { $exists: true } }, { "metadata.unconfirmed": true }],
+    }).sort({ createdAt: 1 }).limit(limit);
+    const out = { checked: 0, paid: 0, returned: 0, waiting: 0 };
+    for (const t of rows || []) {
+      if (t.metadata && t.metadata.currency && t.metadata.currency !== "NGN") continue;
+      out.checked += 1;
+      let v;
+      try { v = await paystack.verifyTransfer(t.reference); } catch (e) { logger.error(e); out.waiting += 1; continue; }
+      if (v.found) {
+        const st = String((v.data && v.data.status) || "").toLowerCase();
+        if (st === "success") { await (this._processTransferSuccess as (tx: unknown, d: unknown) => Promise<unknown>)(t, v.data); out.paid += 1; }
+        else if (["failed", "reversed", "abandoned", "rejected"].includes(st)) { await (this._processTransferFailure as (tx: unknown, d: unknown) => Promise<unknown>)(t, { failure_reason: `Paystack: ${st}` }); out.returned += 1; }
+        else out.waiting += 1;
+      } else if (now - new Date(t.createdAt).getTime() > 60 * 60000) {
+        await (this._processTransferFailure as (tx: unknown, d: unknown) => Promise<unknown>)(t, { failure_reason: "Paystack has no record of this transfer, so it never left. Money returned." });
+        out.returned += 1;
+      } else out.waiting += 1;
+    }
+    return out;
+  };
+
+  // Money sent out through Paystack: worker withdrawals, employer
+  // withdrawals and DailyHustle's revenue paid to the company account.
+  static OUT = ["wallet_withdrawal", "employer_withdrawal", "revenue_transfer"];
+
   // Withdrawals are matched on our own reference (sent to Paystack), with a
   // fallback to Paystack's reference for records created before that change.
   _findWithdrawal = (data) =>
     transactionModel.findOne({
       type: "Debit",
-      description: "wallet_withdrawal",
+      description: { $in: PaymentService.OUT },
       $or: [
         { reference: data.reference },
         { "metadata.paystack_reference": data.reference },
@@ -278,10 +342,22 @@ class PaymentService {
       ],
     });
 
+  /** Where money goes back to if a transfer fails: the worker, the employer, or the Admin wallet. */
+  _giveBack = async (t, amount) => {
+    if (t.description === "employer_withdrawal") return walletModel.findOneAndUpdate({ advertiser_id: t.advertiser_id, account: "Advertiser" }, { $inc: { balance: amount } });
+    if (t.description === "revenue_transfer") {
+      await walletModel.findOneAndUpdate({ account: "Admin" }, { $inc: { balance: amount } });
+      const fid = t.metadata && t.metadata.funding_id;
+      if (fid) await require("../models").platformFundingModel.updateOne({ _id: fid }, { $set: { status: "rejected", reason: "Paystack transfer failed; the money stayed in the Admin wallet." } });
+      return null;
+    }
+    return walletModel.findOneAndUpdate({ user_id: t.user_id }, { $inc: { balance: amount } });
+  };
+
   // Each handler flips the status atomically and only refunds if it was the
   // one that flipped it, so duplicate/retried webhooks never refund twice.
-  _processTransferSuccess = async (transaction) => {
-    await transactionModel.findOneAndUpdate(
+  _processTransferSuccess = async (transaction, data = {}) => {
+    const flipped = await transactionModel.findOneAndUpdate(
       { _id: transaction._id, status: "pending" },
       {
         status: "success",
@@ -289,6 +365,10 @@ class PaymentService {
         "metadata.paid_at": new Date(),
       },
     );
+    if (!flipped) return;
+    // Paystack's transfer charge and stamp duty come out of DailyHustle's balance.
+    if (transaction.description === "employer_withdrawal") await require("./employerWithdrawals").onPaid(transaction, data);
+    else await require("./platformMoney").chargeWithdrawal(transaction, data);
   };
 
   _processTransferFailure = async (transaction, data) => {
@@ -299,12 +379,7 @@ class PaymentService {
         "metadata.gateway_response": data.failure_reason || "Transfer failed",
       },
     );
-    if (flipped) {
-      await walletModel.findOneAndUpdate(
-        { user_id: transaction.user_id },
-        { $inc: { balance: transaction.amount } },
-      );
-    }
+    if (flipped) await this._giveBack(transaction, transaction.amount);
   };
 
   _processTransferReversal = async (transaction) => {
@@ -315,11 +390,15 @@ class PaymentService {
         "metadata.gateway_response": "Transfer reversed",
       },
     );
-    if (flipped) {
-      await walletModel.findOneAndUpdate(
-        { user_id: transaction.user_id },
-        { $inc: { balance: transaction.amount } },
-      );
+    if (!flipped) return;
+    await this._giveBack(transaction, transaction.amount);
+    // An employer withdrawal that had been paid: its processing fee goes back too.
+    if (flipped.status === "success" && transaction.description === "employer_withdrawal") {
+      const fee = Math.round(Number(transaction.metadata && transaction.metadata.fee && transaction.metadata.fee.total) * 100) / 100;
+      if (fee > 0) {
+        await walletModel.findOneAndUpdate({ account: "Admin" }, { $inc: { balance: -fee } });
+        await transactionModel.create({ reference: `EWD-FEE-BACK-${transaction._id}`, amount: fee, type: "Debit", status: "success", description: "withdrawal_fee_reversed", ledger_bucket: "revenue", metadata: { withdrawal: transaction.reference } }).catch(() => null);
+      }
     }
   };
 
@@ -365,13 +444,18 @@ class PaymentService {
       });
       if (paid && doc.approval_status !== "approved") {
         await referralService.awardTaskLinkReward(doc, task).catch((err) => logger.error(err));
-        await referralService.awardReferralPoints(doc.user_id, { category: task.category, title: task.title, rewardAmount: amount }).catch((err) => logger.error(err));
+        await referralService.awardReferralPoints(doc.user_id, { category: task.category, title: task.title, rewardAmount: amount, source: `${doc._id}-${milestone.key}` }).catch((err) => logger.error(err));
       }
       return { paid };
     } finally {
       await session.endSession();
     }
   };
+
+  /** Filter: the campaign still has `amount` left of what it holds for workers (pay x places), to the kobo. */
+  _budgetLeft = (amount) => ({
+    $expr: { $lte: [{ $add: [{ $ifNull: ["$reward.spent", 0] }, amount] }, { $add: [{ $multiply: [{ $ifNull: ["$reward.amount_per_worker", 0] }, { $ifNull: ["$slots.max", 0] }] }, 0.01] }] },
+  });
 
   processTaskPayout = async (doc) => {
     const task = await taskModel.findById(doc.task_id);
@@ -404,7 +488,9 @@ class PaymentService {
           await transactionModel.create(
             [
               {
-                reference: `ADMIN_TASK_${Date.now()}_${doc.task_id}`,
+                // One reference per submission: a second payout of the same
+                // submission fails on the unique reference and is undone.
+                reference: `ADMIN-TASKPAY-${doc._id}`,
                 amount: rewardAmount,
                 type: "Debit",
                 description: "task_reward_payment",
@@ -420,7 +506,7 @@ class PaymentService {
           await transactionModel.create(
             [
               {
-                reference: `REWARD_${Date.now()}_${doc.user_id}`,
+                reference: `TASKPAY-${doc._id}`,
                 amount: rewardAmount,
                 type: "Credit",
                 description: "task_reward_received",
@@ -452,11 +538,14 @@ class PaymentService {
             { session },
           );
 
-          await taskModel.findByIdAndUpdate(
-            doc.task_id,
+          // Never pay more than this campaign's own money: the Admin wallet
+          // also holds other employers' money.
+          const within = await taskModel.findOneAndUpdate(
+            { _id: doc.task_id, ...this._budgetLeft(rewardAmount) },
             { $inc: { "reward.spent": rewardAmount } },
             { session },
           );
+          if (!within) throw new AppError(400, "This campaign's money is used up, so this submission can't be paid. Add places or contact support.");
 
           await session.commitTransaction();
         } catch (error) {
@@ -465,6 +554,7 @@ class PaymentService {
             await session.abortTransaction();
           }
           if (error instanceof AppError) throw error;
+          if (error && (error as { code?: number }).code === 11000) throw new AppError(400, "This submission has already been paid.");
           throw new AppError(500, "Failed to process task payout.");
         } finally {
           session.endSession();
@@ -480,13 +570,16 @@ class PaymentService {
             category: task.category,
             title: task.title,
             rewardAmount,
+            source: String(doc._id),
           })
           .catch((err) => logger.error(err));
 
         await this.transferBonus({
           user_id: doc.user_id,
           amount: rewardAmount,
-        }).catch((err) => logger.error(err));
+        })
+          .then(() => require("./platformMoney").maybeWelcome(doc.user_id))
+          .catch((err) => logger.error(err));
       }
     }
   };
@@ -545,8 +638,8 @@ class PaymentService {
       );
 
       // One credit transaction + wallet credit per worker.
-      const creditDocs = docs.map((doc, i) => ({
-        reference: `REWARD_${now}_${i}_${doc.user_id}`,
+      const creditDocs = docs.map((doc) => ({
+        reference: `TASKPAY-${doc._id}`,
         amount: rewardAmount,
         type: "Credit",
         description: "task_reward_received",
@@ -577,11 +670,12 @@ class PaymentService {
         );
       }
 
-      await taskModel.findByIdAndUpdate(
-        task._id,
+      const within = await taskModel.findOneAndUpdate(
+        { _id: task._id, ...this._budgetLeft(totalAmount) },
         { $inc: { "reward.spent": totalAmount } },
         { session },
       );
+      if (!within) throw new AppError(400, "This campaign's money can't cover all of these. Approve fewer, or add places.");
 
       await session.commitTransaction();
     } catch (error) {
@@ -590,6 +684,7 @@ class PaymentService {
         await session.abortTransaction();
       }
       if (error instanceof AppError) throw error;
+      if (error && (error as { code?: number }).code === 11000) throw new AppError(400, "One of these submissions has already been paid. Refresh and try again.");
       throw new AppError(500, "Failed to process bulk task payout.");
     } finally {
       session.endSession();
@@ -608,111 +703,50 @@ class PaymentService {
           category: task.category,
           title: task.title,
           rewardAmount,
+          source: String(doc._id),
         })
         .catch((err) => logger.error(err));
 
-      this.transferBonus({ user_id: doc.user_id, amount: rewardAmount }).catch(
-        (err) => logger.error(err),
-      );
+      this.transferBonus({ user_id: doc.user_id, amount: rewardAmount })
+        .then(() => require("./platformMoney").maybeWelcome(doc.user_id))
+        .catch((err) => logger.error(err));
     }
 
     return { paidCount: docs.length, totalPaid: totalAmount };
   };
 
+  /**
+   * Earning bonus: each approved task adds to the worker's progress; when it
+   * reaches the target they picked, DailyHustle pays the bonus from its own
+   * money (platformMoney.spend), or queues it if that is too low. Paid once.
+   */
   transferBonus = async (params) => {
     const { amount, user_id } = params;
+    const bonus = await bonusModel.findOne({ user_id, is_transferred_to_wallet: false });
+    if (!bonus) return;
+    const progressed = await bonusModel.findOneAndUpdate(
+      { _id: bonus._id, is_transferred_to_wallet: false },
+      { $inc: { amount_claimed: Number(amount) || 0 } },
+      { new: true },
+    );
+    if (!progressed || progressed.amount_claimed < progressed.amount) return true;
 
     const user = await userModel.findById(user_id);
-    if (!user) throw new AppError(404, "User not found");
+    if (!user || user.account_status !== "ACTIVE") return true;
 
-    if (user.account_status !== "ACTIVE") {
-      throw new AppError(400, "User has not completed onboarding");
-    }
-
-    const bonus = await bonusModel.findOne({
-      user_id: params.user_id,
-      is_transferred_to_wallet: false,
+    // Claim it first so a second approval arriving together can't pay twice.
+    const claimed = await bonusModel.findOneAndUpdate(
+      { _id: bonus._id, is_transferred_to_wallet: false },
+      { $set: { is_transferred_to_wallet: true } },
+      { new: true },
+    );
+    if (!claimed) return true;
+    const pay = Math.round(((claimed.percentage / 100) * claimed.amount) * 100) / 100;
+    await require("./platformMoney").spend({
+      kind: "earning_bonus", amount: pay, user_id, reference: `BONUS_${claimed._id}`,
+      debit: `Bonus credited to ${user.first_name || ""} ${user.last_name || ""}`.trim(), credit: "Bonus transferred to wallet",
+      meta: { bonus_id: claimed._id, target: claimed.amount, percentage: claimed.percentage },
     });
-
-    if (!bonus) return;
-
-    if (bonus.amount_claimed >= bonus.amount) {
-      const amount = (bonus.percentage / 100) * bonus.amount;
-
-      const adminWallet = await walletModel.findOne({ account: "Admin" });
-      if (!adminWallet) throw new AppError(500, "Admin wallet not found");
-
-      if (adminWallet.balance < amount) {
-        throw new AppError(400, "Insufficient admin wallet balance");
-      }
-
-      const userWallet = await walletModel.findOne({ user_id });
-      if (!userWallet) throw new AppError(404, "User wallet not found");
-
-      const session = await mongoose.startSession();
-
-      try {
-        await session.withTransaction(async () => {
-          // Claim the bonus atomically; if another payout already moved it
-          // to the wallet, stop here instead of paying it again.
-          const claimed = await bonusModel.findOneAndUpdate(
-            { _id: bonus._id, is_transferred_to_wallet: false },
-            { $set: { is_transferred_to_wallet: true } },
-            { session },
-          );
-          if (!claimed) return;
-
-          await walletModel.findByIdAndUpdate(
-            adminWallet._id,
-            { $inc: { balance: -amount } },
-            { session },
-          );
-
-          await walletModel.findByIdAndUpdate(
-            userWallet._id,
-            { $inc: { balance: amount } },
-            { session },
-          );
-
-          const reference = `BONUS_${Date.now()}_${user_id}`;
-
-          await transactionModel.create(
-            [
-              {
-                reference: `${reference}_DEBIT`,
-                amount,
-                type: "Debit",
-                description: `Bonus credited to ${user.first_name} ${user.last_name}`,
-                admin_id: adminWallet.admin_id,
-                status: "success",
-              },
-              {
-                reference: `${reference}_CREDIT`,
-                amount,
-                type: "Credit",
-                description: "Bonus transferred to wallet",
-                user_id,
-                status: "success",
-              },
-            ],
-            { session, ordered: true },
-          );
-
-          await userModel.findByIdAndUpdate(
-            user_id,
-            { is_bonus_claimed: false },
-            { session },
-          );
-        });
-      } finally {
-        await session.endSession();
-      }
-    } else {
-      await bonusModel.findByIdAndUpdate(bonus._id, {
-        $inc: { amount_claimed: amount },
-      });
-    }
-
     return true;
   };
 }

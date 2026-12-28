@@ -213,16 +213,47 @@ const allTransfers = async ({ status = "awaiting_payment" }: any = {}) => fundin
   .find(["awaiting_payment", "paid", "cancelled"].includes(status) ? { status } : {})
   .sort({ createdAt: 1 }).limit(200).populate("advertiser_id", "first_name last_name email billing.company_name").lean();
 
-const confirmTransfer = async ({ id, bank_reference, note }: any, admin: any) => {
+/**
+ * Finance confirms the money arrived. Credits the wallet exactly once.
+ * - A bank reference can confirm one payment only (across employer invoices
+ *   and DailyHustle's own deposits), so one real transfer can't credit twice.
+ * - From the second-check amount upwards (settings.funding_second_check_over,
+ *   default ₦200,000) two staff are needed: the first records the check, a
+ *   different person confirms with the same bank reference.
+ */
+const confirmTransfer = async ({ id, bank_reference, note }: { id: unknown; bank_reference?: unknown; note?: unknown }, admin: { _id?: unknown; first_name?: string; last_name?: string; email?: string }) => {
   if (!mongoose.isValidObjectId(id)) throw new AppError(404, "Not found.");
   const ref = String(bank_reference || "").trim();
   if (ref.length < 4) throw new AppError(400, "Enter the bank's reference for this payment.");
+  const who = [admin.first_name, admin.last_name].filter(Boolean).join(" ") || admin.email || "Staff";
+  const used = await fundingRequestModel.findOne({ _id: { $ne: id }, status: "paid", bank_reference: ref }).select("_id").lean();
+  const usedPlat = await require("../models").platformFundingModel.findOne({ bank_reference: ref, status: { $ne: "rejected" } }).select("_id").lean();
+  if (used || usedPlat) throw new AppError(400, "This bank reference has already been used to confirm another payment. Check the statement.");
+  const current = await fundingRequestModel.findById(id).lean();
+  if (!current || current.status !== "awaiting_payment") throw new AppError(400, "This invoice isn't waiting for payment.");
+  const setting = await settingModel.findOne().select("funding_second_check_over").lean();
+  const limit = Number(setting && setting.funding_second_check_over);
+  const over = Number.isFinite(limit) && limit >= 0 ? limit : 200000;
+  if (current.amount >= over) {
+    const fc = current.first_check || {};
+    if (!fc.by) {
+      const r = await fundingRequestModel.findOneAndUpdate(
+        { _id: id, status: "awaiting_payment", "first_check.by": null },
+        { $set: { first_check: { by: admin._id, by_name: who, at: new Date(), bank_reference: ref.slice(0, 120) } } },
+        { new: true },
+      );
+      if (!r) throw new AppError(409, "Someone has just checked this. Refresh the list.");
+      return { ...r.toObject(), needs_second: true };
+    }
+    if (String(fc.by) === String(admin._id)) throw new AppError(403, "You did the first check, so another staff member must confirm it.");
+    if (String(fc.bank_reference || "").toLowerCase() !== ref.toLowerCase()) throw new AppError(400, `The first check used bank reference ${fc.bank_reference}. Check the statement; both must match.`);
+  }
   const session = await mongoose.startSession();
-  let out: any;
+  let out: unknown;
   try {
     await session.withTransaction(async () => {
       const d = await fundingRequestModel.findOneAndUpdate(
-        { _id: id, status: "awaiting_payment" },
+        { _id: id, status: "awaiting_payment", ...(current.amount >= over ? { "first_check.by": { $ne: admin._id } } : {}) },
         { $set: { status: "paid", paid_at: new Date(), confirmed_by: admin._id, bank_reference: ref.slice(0, 120), note: String(note || "").slice(0, 300) } },
         { session, new: true },
       );
@@ -234,7 +265,7 @@ const confirmTransfer = async ({ id, bank_reference, note }: any, admin: any) =>
       );
       await transactionModel.create([{
         reference: d.reference, amount: d.amount, type: "Credit", description: "wallet_funding", advertiser_id: d.advertiser_id, status: "success",
-        metadata: { channel: "bank transfer (invoice)", bank_reference: ref, invoice_no: d.invoice_no, confirmed_by: String(admin._id) },
+        metadata: { channel: "bank transfer (invoice)", bank_reference: ref, invoice_no: d.invoice_no, confirmed_by: String(admin._id), first_check_by: d.first_check && d.first_check.by_name },
       }], { session });
       out = d;
     });

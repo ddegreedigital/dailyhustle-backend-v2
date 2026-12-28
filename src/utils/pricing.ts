@@ -355,6 +355,7 @@ const PRICES = {
     "Zoho Mail business account": 250,
   },
   "Bank App Download (Special)": {
+    "Mobile App Download": 150,
     "Mobile App Download & Signup": 150,
     "Mobile App Download & Signup + Deposit": 250,
     "Signup & Review": 150,
@@ -434,13 +435,18 @@ function minimumPrice(category, subCategory) {
  * Work out what a campaign costs. Throws a message string when the request
  * breaks a rule, so callers can turn it into a 400.
  */
-function quote({ category, subCategory, perWorker, workers, minWorkers = MIN_WORKERS, feeRate = PLATFORM_FEE_RATE }: any) {
-  const floor = minimumPrice(category, subCategory);
-  if (floor === null) throw "This campaign type or task type isn't available.";
+function quote({ category, subCategory, perWorker, workers, minWorkers = MIN_WORKERS, feeRate = PLATFORM_FEE_RATE, links = 1 }: {
+  category?: string; subCategory?: string; perWorker?: number; workers?: number; minWorkers?: number; feeRate?: number; links?: number;
+}) {
+  const one = minimumPrice(category, subCategory);
+  if (one === null) throw "This campaign type or task type isn't available.";
+  // Several links: the minimum is for each link the worker must act on.
+  const nLinks = Math.max(1, Math.min(10, Math.floor(Number(links) || 1)));
+  const floor = round2(one * nLinks);
   const n = Number(workers);
   const per = Number(perWorker);
   if (!Number.isInteger(n) || n < minWorkers) throw `A campaign needs at least ${minWorkers} workers.`;
-  if (!(per >= floor)) throw `Pay at least ${floor} per worker for this task type.`;
+  if (!(per >= floor)) throw nLinks > 1 ? `Pay at least ${floor} per worker: ${one} for each of the ${nLinks} links.` : `Pay at least ${floor} per worker for this task type.`;
   const rate = feeOk(feeRate) ? Number(feeRate) : PLATFORM_FEE_RATE;
   const rewards = round2(per * n);
   const fee = round2(rewards * rate);

@@ -78,6 +78,11 @@ class UsersService extends BaseService {
       }
 
       if ("kyc" in params) {
+        // ID checks: send again only after a rejection (or the first time).
+        // An approved ID is changed through support; one being checked waits.
+        const st = doc.kyc ? (doc.kyc.is_approved ? "approved" : doc.kyc.status) : "none";
+        if (st === "approved") throw new AppError(400, "Your ID is already verified. To change it, write to DailyHustle in Messages.");
+        if (st === "submitted") throw new AppError(400, "Your ID is being checked. You'll hear back soon; you can send it again only if it's rejected.");
         const {
           full_name,
           DOB,
@@ -312,6 +317,7 @@ class UsersService extends BaseService {
       search,
       download,
       status,
+      hold,
     } = params;
 
     const query = {
@@ -320,6 +326,13 @@ class UsersService extends BaseService {
 
     if (status) {
       query["status"] = status === "true";
+    }
+    // "On hold" (staff pause): signed in, but no tasks or campaigns.
+    if (hold === "paused") {
+      query["status"] = true;
+      query["admin_hold.state"] = "paused";
+    } else if (status === "true") {
+      query["admin_hold.state"] = { $ne: "paused" };
     }
 
     const pipeline = [
@@ -383,6 +396,8 @@ class UsersService extends BaseService {
           phone: 1,
           username: 1,
           status: 1,
+          "admin_hold.state": 1,
+          "admin_hold.reason": 1,
           approved_tasks_count: { $size: "$approvedTasks" },
           total_earnings: { $sum: "$taskEarnings.amount" },
         },
@@ -554,6 +569,9 @@ class UsersService extends BaseService {
       throw new AppError(400, "Bank account not configured for transfers");
     }
 
+    params.amount = Math.round(Number(params.amount) * 100) / 100;
+    if (!(params.amount > 0)) throw new AppError(400, "Enter an amount.");
+
     // 1. Debit the wallet atomically. The balance condition and the debit are
     //    a single operation, so two simultaneous requests can never both pass
     //    the balance check (this closes the double-withdrawal hole).
@@ -596,17 +614,33 @@ class UsersService extends BaseService {
         throw new AppError(400, transfer?.message || "Transfer failed");
       }
     } catch (error) {
-      await walletModel.findOneAndUpdate(
-        { user_id: userId },
-        { $inc: { balance: params.amount } },
-      );
+      // Paystack clearly refused: nothing left, so put the money back now.
+      // Anything else (timeout, Paystack error page) may have gone through:
+      // keep it pending; the 15-minute check asks Paystack and settles it.
+      if (error && (error.definite || (transfer && transfer.status === false))) {
+        const flipped = await transactionModel.findOneAndUpdate(
+          { _id: withdrawalTxn._id, status: "pending" },
+          { status: "failed", "metadata.gateway_response": error.message || "Transfer failed" },
+        );
+        if (flipped) {
+          await walletModel.findOneAndUpdate(
+            { user_id: userId },
+            { $inc: { balance: params.amount } },
+          );
+        }
+        throw error instanceof AppError
+          ? error
+          : new AppError(500, "Unable to process withdrawal at this time.");
+      }
       await transactionModel.findByIdAndUpdate(withdrawalTxn._id, {
-        status: "failed",
-        "metadata.gateway_response": error.message || "Transfer failed",
+        "metadata.unconfirmed": true,
+        "metadata.gateway_response": "Sent to Paystack; waiting for its answer.",
       });
-      throw error instanceof AppError
-        ? error
-        : new AppError(500, "Unable to process withdrawal at this time.");
+      return {
+        message: "Your withdrawal is on its way. We're waiting for Paystack to confirm it; if it doesn't go through, the money comes back to your wallet automatically.",
+        transaction: withdrawalTxn,
+        pending_confirmation: true,
+      };
     }
 
     await transactionModel.findByIdAndUpdate(withdrawalTxn._id, {
@@ -701,11 +735,36 @@ class UsersService extends BaseService {
     return transactions;
   });
 
-  completeWithdrawal = asyncLibWrapper(async (params) => {
+  completeWithdrawal = asyncLibWrapper(async (params, actor: { _id?: unknown; first_name?: string; last_name?: string; email?: string } = {}) => {
     const { transaction_id, status, reason } = params;
 
     if (!["success", "failed"].includes(status)) {
       throw new AppError(400, 'Status must be "success" or "failed"');
+    }
+
+    // Paid outside Paystack (USD, GBP, EUR, GHS, KES, or a manual bank
+    // transfer): one staff member records the payout reference, a different
+    // one confirms it against the statement. Nobody can mark their own paid.
+    if (status === "success") {
+      const t = await transactionModel.findOne({ _id: transaction_id, description: "wallet_withdrawal", status: "pending" }).lean();
+      if (!t) throw new AppError(400, "Withdrawal not found or no longer pending");
+      const viaPaystack = Boolean(t.metadata && t.metadata.transfer_code);
+      if (!viaPaystack) {
+        const ref = String(params.payout_reference || "").trim();
+        if (ref.length < 4) throw new AppError(400, "Enter the payout reference (bank, Payoneer or PayPal) from the payment you made.");
+        const who = [actor.first_name, actor.last_name].filter(Boolean).join(" ") || actor.email || "Staff";
+        const pc = (t.metadata && t.metadata.paid_check) || null;
+        if (!pc) {
+          const r = await transactionModel.findOneAndUpdate(
+            { _id: transaction_id, status: "pending", "metadata.paid_check": { $exists: false } },
+            { $set: { "metadata.paid_check": { by: String(actor._id || ""), by_name: who, at: new Date(), payout_reference: ref.slice(0, 120) } } },
+          );
+          if (!r) throw new AppError(409, "Someone has just checked this. Refresh the list.");
+          return { message: "Payout recorded. Another staff member must confirm it with the same reference; then it's marked paid.", needs_second: true };
+        }
+        if (String(pc.by) === String(actor._id || "")) throw new AppError(403, "You recorded this payout, so another staff member must confirm it.");
+        if (String(pc.payout_reference || "").toLowerCase() !== ref.toLowerCase()) throw new AppError(400, `The payout was recorded with reference ${pc.payout_reference}. Check the statement; both must match.`);
+      }
     }
 
     // Move pending -> final in one atomic step, so two admins (or an admin
@@ -722,7 +781,7 @@ class UsersService extends BaseService {
         "metadata.gateway_response":
           reason ||
           (status === "success"
-            ? "Marked paid by admin"
+            ? `Marked paid by admin${actor && actor.first_name ? ` (${actor.first_name})` : ""}`
             : "Marked failed by admin; wallet refunded"),
       },
     );
@@ -736,6 +795,10 @@ class UsersService extends BaseService {
         { user_id: transaction.user_id },
         { $inc: { balance: transaction.amount } },
       );
+    }
+    // Sent through Paystack: its charge comes out of DailyHustle's balance.
+    if (status === "success" && transaction.metadata && transaction.metadata.transfer_code) {
+      await require("./platformMoney").chargeWithdrawal(transaction, {});
     }
 
     return { message: `Withdrawal ${status} successfully` };
@@ -840,6 +903,10 @@ class UsersService extends BaseService {
       throw new AppError(400, "User has not submitted KYC");
     }
 
+    // A rejection always says why, so the worker can fix it and send it again.
+    if (!is_approved && !String(rejection_reason || "").trim()) {
+      throw new AppError(400, "Give the reason for rejecting. The worker sees it and can send the ID again.");
+    }
     const updateData = {
       "kyc.is_approved": Boolean(is_approved),
       "kyc.status": is_approved ? "approved" : "rejected",
@@ -849,8 +916,8 @@ class UsersService extends BaseService {
     if (is_approved) {
       updateData["kyc.date_approved"] = new Date();
       unsetData["kyc.rejection_reason"] = "";
-    } else if (rejection_reason) {
-      updateData["kyc.rejection_reason"] = rejection_reason;
+    } else {
+      updateData["kyc.rejection_reason"] = String(rejection_reason).trim().slice(0, 500);
     }
 
     const updated = await this.model.findByIdAndUpdate(

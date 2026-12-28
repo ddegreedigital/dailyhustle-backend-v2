@@ -95,9 +95,9 @@ describe("workspace roles", () => {
 });
 
 describe("workflows", () => {
-  test("all 39 campaign types have a workflow; all but AI data work, creative briefs and UGC need a proof field", () => {
+  test("all 42 campaign types have a workflow; all but AI data work, creative briefs and UGC need a proof field", () => {
     const names = Object.keys(wf.LIBRARY);
-    expect(names.length).toBe(39);
+    expect(names.length).toBe(42);
     // AI data work is done in the work player; briefs and UGC jobs on their own pages, not with proof.
     for (const n of names.filter((x) => !["AI Data Work", "Creative Briefs", "UGC"].includes(x))) expect(wf.LIBRARY[n].proof.some((f) => f.required)).toBe(true);
   });

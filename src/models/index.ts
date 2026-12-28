@@ -30,6 +30,11 @@ const { CreativeEntry: creativeEntryModel } = require("./creative");
 const { UgcJob: ugcJobModel } = require("./ugc");
 const { DataItem: dataItemModel, DataWorker: dataWorkerModel } = require("./dataWork");
 const { Counter: counterModel, FundingRequest: fundingRequestModel, ApiKey: apiKeyModel } = require("./billing");
+const conversationModel = require("./conversation");
+const reconciliationModel = require("./reconciliation");
+const platformRewardModel = require("./platformReward");
+const platformFundingModel = require("./platformFunding");
+const unmatchedDepositModel = require("./unmatchedDeposit");
 
 module.exports = {
   creativeEntryModel,
@@ -70,4 +75,9 @@ module.exports = {
   ratingModel,
   webhookEndpointModel,
   webhookDeliveryModel,
+  conversationModel,
+  reconciliationModel,
+  platformRewardModel,
+  platformFundingModel,
+  unmatchedDepositModel,
 };

@@ -152,6 +152,15 @@ const userController = {
     sendResponse(200, "Cancelled. The money is back in your wallet.", data)(req, res);
   }),
 
+  heldPayouts: asyncControllerWrapper(async (req, res) => {
+    sendResponse(200, "Successfully", await require("../../services/payoutHold").mine(req.user.currentUser._id))(req, res);
+  }),
+
+  cashoutPlans: asyncControllerWrapper(async (req, res) => {
+    const data = await PayoutService.plans({ kind: String(req.query.kind || ""), provider: String(req.query.provider || "") });
+    sendResponse(200, "Successfully", data)(req, res);
+  }),
+
   cashout: asyncControllerWrapper(async (req, res) => {
     const data = await PayoutService.cashout(req.user.currentUser._id, req.body || {});
     sendResponse(200, data.message, data)(req, res);
