@@ -18,6 +18,7 @@ const audit = (req: any, resource: string, action: string, meta?: any) => {
 
 module.exports = {
   me: asyncControllerWrapper(async (req: any, res: any) => ok()(staff.me(me(req)))(req, res)),
+  queues: asyncControllerWrapper(async (req: any, res: any) => ok()(await require("../services/adminQueues").forRole(me(req).role))(req, res)),
 
   staffList: asyncControllerWrapper(async (req: any, res: any) => ok()(await staff.list())(req, res)),
   staffInvite: asyncControllerWrapper(async (req: any, res: any) => {

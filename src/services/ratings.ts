@@ -91,4 +91,18 @@ const workerAverages = async (userIds) => {
   return new Map(rows.map((r) => [String(r._id), { stars: r1(r.avg), n: r.n }]));
 };
 
-module.exports = { rateEmployer, rateWorker, employerRecord, workerAverages, WORKER_TAGS, EMPLOYER_TAGS };
+/** For staff: what workers said about an employer in the last 90 days (tag counts and low ratings), no worker names. */
+const recentForEmployer = async (advertiser_id) => {
+  const since = new Date(Date.now() - 90 * 86400000);
+  const match = { advertiser_id: oid(advertiser_id), direction: "worker_to_employer", createdAt: { $gte: since } };
+  const [row] = await ratingModel.aggregate([
+    { $match: match },
+    { $group: { _id: null, n: { $sum: 1 }, low: { $sum: { $cond: [{ $lte: ["$stars", 2] }, 1, 0] } }, avg: { $avg: "$stars" } } },
+  ]);
+  const tags = await ratingModel.aggregate([
+    { $match: match }, { $unwind: "$tags" }, { $group: { _id: "$tags", n: { $sum: 1 } } }, { $sort: { n: -1 } }, { $limit: 10 },
+  ]);
+  return { days: 90, ratings: row ? row.n : 0, low: row ? row.low : 0, stars: row && row.n ? r1(row.avg) : null, tags: tags.map((t) => ({ tag: t._id, n: t.n })) };
+};
+
+module.exports = { rateEmployer, rateWorker, employerRecord, workerAverages, recentForEmployer, WORKER_TAGS, EMPLOYER_TAGS };

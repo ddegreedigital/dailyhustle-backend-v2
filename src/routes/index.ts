@@ -2,7 +2,6 @@ const router = require("express").Router();
 
 const { sendResponse } = require("../utils/helpers");
 const health = require("./v1/health");
-const example = require("./v1/example");
 const users = require("./v1/users");
 const auths = require("./v1/auth");
 const tasks = require("./v1/tasks");
@@ -27,9 +26,7 @@ const drafts = require("./v1/drafts");
 
 router.use("/v1/users/health", health);
 
-if (process.env.NODE_ENV !== "production") {
-  router.use("/v1/example", example);
-}
+// /v1/example was template code and has been unmounted.
 router.use("/v1/users", users);
 router.use("/v1/health", health);
 router.use("/v1/auths", auths);

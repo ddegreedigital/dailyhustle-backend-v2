@@ -30,6 +30,9 @@ const referralController = {
   getStats: asyncControllerWrapper(async (req, res) => {
     const params = { user_id: req.user.currentUser._id };
     const stats = await ReferralService.getReferralStats(params);
+    // Today's terms for new referrals, so the app can say what a friend earns you.
+    const inc = require("../../utils/incentives").get();
+    if (stats && typeof stats === "object") stats.terms = { pct: inc.referral_pct, days: inc.referral_days, cap: inc.referral_cap };
     sendResponse(
       200,
       "Referral statistics retrieved successfully",

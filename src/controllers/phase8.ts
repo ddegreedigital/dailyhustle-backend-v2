@@ -19,6 +19,10 @@ module.exports = {
   requestMine: w(async (req, res) => { personOnly(req); ok(req, res, await privacy.request(me(req), req.body || {}), "Request received. We'll answer within 30 days.", 201); }),
   myRequests: w(async (req, res) => { personOnly(req); ok(req, res, await privacy.mine(me(req))); }),
   adminRequests: w(async (req, res) => ok(req, res, await privacy.list(req.query || {}))),
+  adminEmployerRecord: w(async (req, res) => {
+    if (!require("mongoose").isValidObjectId(req.params.id)) throw new AppError(400, "Unknown employer.");
+    ok(req, res, { ...(await ratings.employerRecord(req.params.id)), recent: await ratings.recentForEmployer(req.params.id) });
+  }),
   adminDecide: w(async (req, res) => ok(req, res, await privacy.decide({ id: req.params.id, decision: req.body && req.body.decision, response: req.body && req.body.response }, me(req)), "Saved.")),
 
   rateEmployer: w(async (req, res) => {

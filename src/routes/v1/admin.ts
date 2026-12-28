@@ -34,6 +34,8 @@ router.get("/reconcile", isLoggedInAdmin, c.reconcileHistory);
 router.get("/held-payouts", isLoggedInAdmin, c.heldPayouts);
 router.post("/held-payouts/release", isLoggedInAdmin, c.heldRelease);
 router.post("/held-payouts/stop", isLoggedInAdmin, c.heldStop);
+// Everything waiting for staff (counts only), for the dashboard and menu badges.
+router.get("/queues", isLoggedInAdmin, c.queues);
 router.get("/platform-wallet", isLoggedInAdmin, c.platformWallet);
 router.post("/platform-wallet/topup", isLoggedInAdmin, c.platformTopup);
 router.get("/platform-wallet/topup/:reference", isLoggedInAdmin, c.platformTopupVerify);

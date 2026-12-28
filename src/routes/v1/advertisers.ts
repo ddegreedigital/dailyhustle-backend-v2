@@ -70,6 +70,8 @@ router.get("/admins", isLoggedInAdmin, admin.read);
 router.get("/stats/admins", isLoggedInAdmin, admin.stats);
 router.get("/top-spenders/admins", isLoggedInAdmin, advertiserController.getTopSpenders);
 router.get("/:id/admins", isLoggedInAdmin, admin.readSingle);
+// What workers say about this employer: stars, approval rate, review speed.
+router.get("/:id/record/admins", isLoggedInAdmin, require("../../controllers/phase8").adminEmployerRecord);
 router.patch("/:id/admins", isLoggedInAdmin, admin.updateStatus);
 
 module.exports = router;
