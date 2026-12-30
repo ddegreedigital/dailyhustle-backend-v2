@@ -15,6 +15,7 @@ const {
   taskModel, taskProofModel, walletModel, transactionModel, settingModel, workerListModel, creativeEntryModel,
 } = require("../models");
 const { AppError } = require("../middleware/error");
+const { SUBMITTED_PROOF_OR } = require("../utils/submittedProof");
 const logger = require("../logger");
 
 const APPEAL_DAYS = 7;
@@ -59,9 +60,11 @@ const autoApproveOverdue = async (taskProofService, { now = new Date() } = {}) =
   const proofs = await taskProofModel
     .find({
       approval_status: "pending",
-      submission_progress: "UPLOADED_PROOF",
       review_lock: null,
-      $or: [{ date_submitted: { $lte: oldest } }, { date_submitted: null, updatedAt: { $lte: oldest } }],
+      $and: [
+        { $or: SUBMITTED_PROOF_OR },
+        { $or: [{ date_submitted: { $lte: oldest } }, { date_submitted: null, updatedAt: { $lte: oldest } }] },
+      ],
     })
     .select("_id task_id date_submitted updatedAt")
     .limit(2000);

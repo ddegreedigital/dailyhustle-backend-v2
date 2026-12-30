@@ -22,6 +22,7 @@ const logger = require("../logger");
 const pricing = require("../utils/pricing");
 const spendRules = require("../utils/spendRules");
 const workflows = require("../utils/workflows");
+const { SUBMITTED_PROOF_OR } = require("../utils/submittedProof");
 const politicalRules = require("../utils/political");
 const { flagSubmissions } = require("../utils/reviewFlags");
 const policy = require("../utils/policy");
@@ -932,7 +933,7 @@ class TaskService extends BaseService {
     if (!mongoose.isValidObjectId(task_id)) throw new AppError(404, "Task not found.");
     const task = await this.model.findById(task_id).select("title category special workflow slots reward").lean();
     if (!task || !specialRules.isSpecial(task.category)) throw new AppError(404, "Task not found.");
-    const q: Record<string, any> = { task_id, approval_status: { $ne: "expired" }, submission_progress: "UPLOADED_PROOF" };
+    const q: Record<string, any> = { task_id, approval_status: { $ne: "expired" }, $or: SUBMITTED_PROOF_OR };
     if (["pending", "approved", "rejected", "resubmit"].includes(status)) q.approval_status = status;
     const rows = await taskProofModel.find(q).sort({ createdAt: -1 }).limit(2000)
       .select("user_id entry_no batch_id approval_status src advertiser_rejection_reason createdAt flags entry_key payout_held payout_release_at payout_stopped").populate("user_id", "first_name last_name username email").lean();
@@ -1101,10 +1102,12 @@ class TaskService extends BaseService {
       const proofs = await taskProofModel.find({
         task_id: task._id,
         approval_status: "pending",
-        submission_progress: "UPLOADED_PROOF",
         spot_check: { $ne: true },
         review_lock: null,
-        $or: [{ date_submitted: { $lte: cutoff } }, { date_submitted: null, updatedAt: { $lte: cutoff } }],
+        $and: [
+          { $or: SUBMITTED_PROOF_OR },
+          { $or: [{ date_submitted: { $lte: cutoff } }, { date_submitted: null, updatedAt: { $lte: cutoff } }] },
+        ],
       });
       for (const proof of proofs) {
         if (workflows.isSpotChecked(proof._id, task.workflow.spot_pct)) {
@@ -1112,7 +1115,7 @@ class TaskService extends BaseService {
           spot++;
           continue;
         }
-        const others = await taskProofModel.find({ task_id: task._id, submission_progress: "UPLOADED_PROOF", approval_status: { $in: ["approved", "pending", "resubmit"] } }).select("_id user_id src").lean();
+        const others = await taskProofModel.find({ task_id: task._id, $or: SUBMITTED_PROOF_OR, approval_status: { $in: ["approved", "pending", "resubmit"] } }).select("_id user_id src").lean();
         const imgFlags = await proofChecks.imageFlags([proof, ...others.filter((o) => String(o._id) !== String(proof._id))]);
         const aiFlag = proof.ai_check && proof.ai_check.seen === false && proof.ai_check.note;
         if ((imgFlags.get(String(proof._id)) || []).length || aiFlag || (proof.ai_check && proof.ai_check.status === "queued")) {
@@ -1150,7 +1153,7 @@ class TaskService extends BaseService {
     const platformDays = await trust.deadlineDays();
     const ids = owned.map((t) => t._id);
     const pending = await taskProofModel
-      .find({ task_id: { $in: ids }, approval_status: "pending", submission_progress: "UPLOADED_PROOF", review_lock: null })
+      .find({ task_id: { $in: ids }, approval_status: "pending", $or: SUBMITTED_PROOF_OR, review_lock: null })
       .select("_id task_id user_id src account_number date_submitted createdAt spot_check ai_check")
       .sort({ date_submitted: 1 })
       .lean();
@@ -1158,7 +1161,7 @@ class TaskService extends BaseService {
     const withWork = [...new Set(pending.map((p) => String(p.task_id)))];
     // Compare against everything already sent on the same campaigns.
     const others = await taskProofModel
-      .find({ task_id: { $in: withWork }, submission_progress: "UPLOADED_PROOF", approval_status: { $in: ["approved", "pending", "resubmit"] } })
+      .find({ task_id: { $in: withWork }, $or: SUBMITTED_PROOF_OR, approval_status: { $in: ["approved", "pending", "resubmit"] } })
       .select("_id task_id user_id src account_number")
       .lean();
     const out = [];

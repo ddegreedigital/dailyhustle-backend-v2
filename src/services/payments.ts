@@ -453,9 +453,22 @@ class PaymentService {
   };
 
   /** Filter: the campaign still has `amount` left of what it holds for workers (pay x places), to the kobo. */
-  _budgetLeft = (amount) => ({
-    $expr: { $lte: [{ $add: [{ $ifNull: ["$reward.spent", 0] }, amount] }, { $add: [{ $multiply: [{ $ifNull: ["$reward.amount_per_worker", 0] }, { $ifNull: ["$slots.max", 0] }] }, 0.01] }] },
-  });
+  _budgetLeft = (amount) => {
+    const slotsPool = { $multiply: [{ $ifNull: ["$reward.amount_per_worker", 0] }, { $ifNull: ["$slots.max", 0] }] };
+    return {
+      $expr: {
+        $lte: [
+          { $add: [{ $ifNull: ["$reward.spent", 0] }, amount] },
+          {
+            $add: [
+              { $cond: [{ $gt: [slotsPool, 0] }, slotsPool, { $ifNull: ["$reward.amount", 0] }] },
+              0.01,
+            ],
+          },
+        ],
+      },
+    };
+  };
 
   processTaskPayout = async (doc) => {
     const task = await taskModel.findById(doc.task_id);

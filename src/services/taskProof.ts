@@ -1,4 +1,5 @@
 const workflows = require("../utils/workflows");
+const { SUBMITTED_PROOF_OR, hasSubmittedProof } = require("../utils/submittedProof");
 const taskLinks = require("../utils/taskLinks");
 const contactGuard = require("../utils/contactGuard");
 const politicalRules = require("../utils/political");
@@ -382,7 +383,7 @@ class TaskProofService extends BaseService {
       {
         _id: doc._id,
         approval_status: "pending",
-        submission_progress: "UPLOADED_PROOF",
+        $or: SUBMITTED_PROOF_OR,
         advertiser_approval_status: { $ne: "approved" },
         review_lock: null,
       },
@@ -397,6 +398,9 @@ class TaskProofService extends BaseService {
       advertiser_approval_date: new Date(),
       review_lock: null,
     };
+    if (decision !== "resubmit") {
+      set.submission_progress = "UPLOADED_PROOF";
+    }
     if (decision === "rejected" || decision === "resubmit") {
       set.advertiser_rejection_reason = params.rejection_reason;
     }
@@ -479,7 +483,7 @@ class TaskProofService extends BaseService {
     let docs = await this.model.find({
       _id: { $in: uniqueIds },
       approval_status: "pending",
-      submission_progress: "UPLOADED_PROOF",
+      $or: SUBMITTED_PROOF_OR,
       review_lock: null,
     });
 
@@ -534,6 +538,7 @@ class TaskProofService extends BaseService {
           approval_status: "approved",
           advertiser_approval_status: "approved",
           advertiser_approval_date: now,
+          submission_progress: "UPLOADED_PROOF",
           review_lock: null,
         },
       },
@@ -672,132 +677,154 @@ class TaskProofService extends BaseService {
   adminApproval = asyncLibWrapper(async (params) => {
     const { id, admin_approval_status, rejection_reason } = params;
 
+    if (!["approved", "rejected"].includes(admin_approval_status)) {
+      throw new AppError(400, "Choose approve or reject.");
+    }
+
     const doc = await this.model.findById(id);
-    if (!doc) throw new AppError(404, "Record not found.");
+    if (!doc || doc.is_archived) throw new AppError(404, "Record not found.");
 
-    if (
-      admin_approval_status === "approved" &&
-      doc.advertiser_approval_status !== "approved"
-    ) {
-      throw new AppError(400, "Employer must approve this submission first.");
-    }
+    const task = await taskModel.findById(doc.task_id);
+    if (!task) throw new AppError(404, "Task not found.");
 
-    const updateData: Record<string, unknown> = {
-      admin_approval_status,
-      admin_approval_date: new Date(),
-    };
-
-    // Handle rejection reason for admin (optional)
-    if (admin_approval_status === "rejected" && rejection_reason) {
-      updateData.admin_rejection_reason = rejection_reason || null;
-    }
-
-    // Final approval logic
     if (admin_approval_status === "approved") {
-      updateData.is_approved = true;
-      updateData.approval_status = "approved";
-      updateData.approval_date = new Date();
-    } else if (admin_approval_status === "rejected") {
-      updateData.is_approved = false;
-      updateData.approval_status = "rejected";
-    }
+      if (task.bank && task.bank.template === bankTemplate.KEY) {
+        throw new AppError(
+          400,
+          "Account opening entries are paid from the provider's report, not approved one by one.",
+        );
+      }
+      if (!hasSubmittedProof(doc)) {
+        throw new AppError(400, "This submission has no proof uploaded yet.");
+      }
 
-    const updated = await this.model.findByIdAndUpdate(
-      id,
-      {
-        $set: {
-          admin_approval_status: admin_approval_status,
-          admin_approval_date: updateData.admin_approval_date,
-          ...(updateData.is_approved !== null && {
-            is_approved: updateData.is_approved,
-          }),
-          ...(updateData.approval_status && {
-            approval_status: updateData.approval_status,
-          }),
-          ...(updateData.approval_date && {
-            approval_date: updateData.approval_date,
-          }),
-          ...(updateData.admin_rejection_reason && {
-            admin_rejection_reason: updateData.admin_rejection_reason,
-          }),
+      const locked = await this.model.findOneAndUpdate(
+        {
+          _id: doc._id,
+          admin_approval_status: { $ne: "approved" },
+          approval_status: { $ne: "expired" },
+          review_lock: null,
         },
-      },
-      { new: true },
-    );
-
-    if (!updated)
-      throw new AppError(
-        500,
-        "Unable to approve submission, please try again later.",
+        { $set: { review_lock: new Date() } },
+        { new: true },
       );
+      if (!locked) {
+        throw new AppError(400, "This submission is not waiting for review.");
+      }
 
-    // The employer had already approved this one, so it counted as a roll
-    // towards the worker's rolling jacket. An admin overturning that breaks
-    // the streak.
-    if (admin_approval_status === "rejected") {
-      await rollingJacketService.recordRejection(doc.user_id);
-    }
+      const alreadyPaidOrHeld =
+        locked.approval_status === "approved" ||
+        locked.advertiser_approval_status === "approved" ||
+        locked.is_approved === true ||
+        locked.payout_held === true;
 
-    // Handle wallet transactions only after admin approval
-    if (admin_approval_status === "approved") {
-      const task = await taskModel.findById(doc.task_id);
-      if (task) {
-        const advertiserWallet = await advertiserService.walletBalance({
-          advertiser_id: task.advertiser_id,
-        });
+      let updated;
+      try {
+        const now = new Date();
+        const set: Record<string, unknown> = {
+          admin_approval_status: "approved",
+          admin_approval_date: now,
+          is_approved: true,
+          approval_status: "approved",
+          approval_date: locked.approval_date || now,
+          submission_progress: "UPLOADED_PROOF",
+          review_lock: null,
+        };
 
-        const rewardAmount = task.reward.amount_per_worker || 0;
-
-        if (advertiserWallet.balance < rewardAmount) {
-          throw new AppError(
-            400,
-            "Insufficient wallet balance to approve this task.",
-          );
+        if (!alreadyPaidOrHeld) {
+          set.advertiser_approval_status = "approved";
+          set.advertiser_approval_date = locked.advertiser_approval_date || now;
+          const hold = await require("./payoutHold").decide(task, locked);
+          if (hold) {
+            Object.assign(set, hold);
+          } else {
+            await paymentService.processTaskPayout(locked);
+          }
         }
 
-        // inform advertiser of insufficient balance to approve task for user.
-
-        // await transactionModel.create({
-        //   reference: `TASK_${Date.now()}_${task.advertiser_id}`,
-        //   amount: rewardAmount,
-        //   type: "Debit",
-        //   description: "task_reward_payment",
-        //   advertiser_id: task.advertiser_id,
-        //   is_task: true,
-        //   task_id: doc.task_id,
-        //   status: "success",
-        // });
-
-        // await transactionModel.create({
-        //   reference: `REWARD_${Date.now()}_${doc.user_id}`,
-        //   amount: rewardAmount,
-        //   type: "Credit",
-        //   description: "task_reward_received",
-        //   user_id: doc.user_id,
-        //   is_task: true,
-        //   task_id: doc.task_id,
-        //   status: "success",
-        // });
-
-        // await walletModel.findOneAndUpdate(
-        //   { advertiser_id: task.advertiser_id, account: "Advertiser" },
-        //   { $inc: { balance: -rewardAmount } },
-        // );
-
-        // await walletModel.findOneAndUpdate(
-        //   { user_id: doc.user_id },
-        //   { $inc: { balance: rewardAmount } },
-        // );
-
-        // await taskModel.findByIdAndUpdate(doc.task_id, {
-        //   $inc: { "reward.spent": rewardAmount },
-        // });
-
-        // await referralService.awardReferralPoints(doc.user_id);
+        updated = await this.model.findByIdAndUpdate(
+          doc._id,
+          { $set: set },
+          { new: true },
+        );
+      } catch (err) {
+        await this.model.findByIdAndUpdate(doc._id, {
+          $set: { review_lock: null },
+        });
+        throw err;
       }
-    } else {
-      // notify the user that they would not be getting the money because the admin rejected the task due to the following reason.
+
+      if (!updated) {
+        throw new AppError(
+          500,
+          "Unable to approve submission, please try again later.",
+        );
+      }
+
+      if (!alreadyPaidOrHeld) {
+        await rollingJacketService.recordApproval(locked.user_id);
+        const user = await userModel.findById(locked.user_id);
+        this._notifyUserSubmissionStatus(updated, task, user, "approved");
+      }
+
+      return updated;
     }
+
+    const locked = await this.model.findOneAndUpdate(
+      {
+        _id: doc._id,
+        admin_approval_status: { $ne: "rejected" },
+        review_lock: null,
+      },
+      { $set: { review_lock: new Date() } },
+      { new: true },
+    );
+    if (!locked) {
+      throw new AppError(
+        400,
+        "This submission is already rejected or being reviewed.",
+      );
+    }
+
+    let updated;
+    try {
+      const set: Record<string, unknown> = {
+        admin_approval_status: "rejected",
+        admin_approval_date: new Date(),
+        is_approved: false,
+        approval_status: "rejected",
+        review_lock: null,
+        ...(rejection_reason ? { admin_rejection_reason: rejection_reason } : {}),
+        ...(locked.payout_held ? { payout_held: false } : {}),
+      };
+      updated = await this.model.findByIdAndUpdate(
+        doc._id,
+        { $set: set },
+        { new: true },
+      );
+    } catch (err) {
+      await this.model.findByIdAndUpdate(doc._id, {
+        $set: { review_lock: null },
+      });
+      throw err;
+    }
+
+    if (!updated) {
+      throw new AppError(
+        500,
+        "Unable to reject submission, please try again later.",
+      );
+    }
+
+    await rollingJacketService.recordRejection(doc.user_id);
+    const user = await userModel.findById(doc.user_id);
+    this._notifyUserSubmissionStatus(
+      updated,
+      task,
+      user,
+      "rejected",
+      rejection_reason || null,
+    );
 
     return updated;
   });

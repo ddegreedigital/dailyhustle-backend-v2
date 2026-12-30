@@ -211,8 +211,15 @@ describe("nightly auto-approve", () => {
     const q = { select: () => q, limit: async () => [] };
     M.taskProofModel.find.mockReturnValue(q);
     await tasks.platformAutoApprove();
-    expect(M.taskProofModel.find.mock.calls[0][0].submission_progress).toBe("UPLOADED_PROOF");
-    expect(M.taskProofModel.find.mock.calls[0][0].approval_status).toBe("pending");
+    const filter = M.taskProofModel.find.mock.calls[0][0];
+    expect(filter.approval_status).toBe("pending");
+    const proofClause = filter.$and.find((c) => Array.isArray(c.$or) && c.$or.some((o) => o.submission_progress === "UPLOADED_PROOF"));
+    expect(proofClause).toBeDefined();
+    expect(proofClause.$or).toEqual(expect.arrayContaining([
+      { submission_progress: "UPLOADED_PROOF" },
+      { src: { $exists: true, $nin: [null, "", {}, []] } },
+      { "link_proofs.0": { $exists: true } },
+    ]));
   });
 });
 
